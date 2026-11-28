@@ -277,3 +277,52 @@ describe("a file whose name already exists", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("deleting one of your own files", () => {
+  const manual = { id: "d1", connection_id: SOURCE.id, title: "manual-ferias-teste.txt", mime_type: "text/plain", status: "active", last_synced_at: null, updated_at: "2026-11-20T09:00:00Z" };
+  const drive = { id: "d2", connection_id: "44444444-4444-4444-8444-444444444444", title: "Contrato.pdf", mime_type: "application/pdf", status: "active", last_synced_at: null, updated_at: "2026-11-20T09:00:00Z" };
+  const mine = { id: "u1", connection_id: SOURCE.id, filename: "manual-ferias-teste.txt", mime_type: "text/plain", size_bytes: 3, created_at: "2026-11-20T08:00:00Z" };
+
+  function show() {
+    render(<DocumentsView organizationId={ORG} documents={[manual, drive]} ownFiles={[mine]} canManage waiting={[]} lastError={null} />);
+  }
+
+  it("asks first, then deletes and the row goes", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Apagar manual-ferias-teste.txt" }));
+
+    expect(screen.getByText(/N\u00e3o \u00e9 poss\u00edvel desfazer/)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+
+    expect(await screen.findByText("manual-ferias-teste.txt foi apagado.")).toBeInTheDocument();
+    const [url, removal] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/uploads");
+    expect(removal.method).toBe("DELETE");
+    expect(JSON.parse(String(removal.body))).toEqual({ organizationId: ORG, connectionId: SOURCE.id, uploadId: "u1" });
+    expect(screen.queryByRole("link", { name: "manual-ferias-teste.txt" })).not.toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("cancelling deletes nothing", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Apagar manual-ferias-teste.txt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "manual-ferias-teste.txt" })).toBeInTheDocument();
+  });
+
+  it("offers it only for your own files, and says when it fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, { status: 500 })));
+    show();
+    expect(screen.queryByRole("button", { name: "Apagar Contrato.pdf" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Apagar manual-ferias-teste.txt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+    expect(await screen.findByText(/N\u00e3o foi poss\u00edvel apagar manual-ferias-teste\.txt/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "manual-ferias-teste.txt" })).toBeInTheDocument();
+  });
+});

@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
-import { AddFilesPanel } from "@/components/documents/AddFilesPanel";
+import { AddFilesPanel, removeFile } from "@/components/documents/AddFilesPanel";
 import { SourcesPanel } from "@/components/documents/SourcesPanel";
 import { useI18n } from "@/i18n/client";
 import type { Audience, Colleague, Connection, DocumentItem, Upload } from "@/lib/api-types";
@@ -41,6 +41,9 @@ type Row = {
   audience: Audience | null;
   /** Its own page, once it is a document (not a file still waiting). */
   href: string | null;
+  /** The person's own files behind this row: only these can be deleted
+   *  here (files from Google Drive are deleted in Drive). */
+  uploads: Upload[];
 };
 
 type Group = "all" | "ready" | "reading" | "failed";
@@ -74,6 +77,12 @@ export function DocumentsView({
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<Group>("all");
   const [origin, setOrigin] = useState("");
+  // Deleting a file: the row asking for confirmation, the one being deleted,
+  // rows already gone (until the next sync takes them out) and the outcome.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null);
 
   const rows: Row[] = [
     ...waiting.map((upload) => ({
@@ -85,6 +94,7 @@ export function DocumentsView({
       source: t.origins.file_upload,
       audience: upload.visibility ? (SENT_AS[upload.visibility] ?? null) : null,
       href: null,
+      uploads: [upload],
     })),
     ...documents.map((document) => ({
       key: document.id,
@@ -99,8 +109,12 @@ export function DocumentsView({
         : null,
       audience: document.audience ?? null,
       href: `/documentos/${document.id}?org=${encodeURIComponent(organizationId)}`,
+      uploads: ownFiles.filter(
+        (upload) =>
+          upload.connection_id === document.connection_id && plain(upload.filename.trim()) === plain(document.title.trim()),
+      ),
     })),
-  ];
+  ].filter((row) => !removed.includes(row.key));
   // The first reading of a new source counts as work in progress too.
   const firstSync = Boolean(drive && drive.status === "active" && !drive.last_synced_at);
   const busy = firstSync || rows.some((row) => row.status === "waiting" || row.status === "pending");
@@ -131,6 +145,21 @@ export function DocumentsView({
   }
 
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const removable = shown.some((row) => row.uploads.length);
+
+  async function deleteRow(row: Row) {
+    setDeleting(row.key);
+    const gone = await Promise.all(row.uploads.map((upload) => removeFile(organizationId, upload)));
+    setDeleting(null);
+    setConfirming(null);
+    if (gone.every(Boolean)) {
+      setRemoved((keys) => [...keys, row.key]);
+      setOutcome({ ok: true, text: t.remove.done(row.title) });
+      router.refresh();
+    } else {
+      setOutcome({ ok: false, text: t.remove.failed(row.title) });
+    }
+  }
 
   return (
     <div>
@@ -166,6 +195,12 @@ export function DocumentsView({
       {lastError ? (
         <p className="mt-4 text-meta text-caution">
           {t.lastError} {lastError}
+        </p>
+      ) : null}
+
+      {outcome ? (
+        <p role="status" className={"mt-4 text-meta " + (outcome.ok ? "text-checked" : "text-danger")}>
+          {outcome.text}
         </p>
       ) : null}
 
@@ -240,11 +275,17 @@ export function DocumentsView({
                   <th scope="col" className="hidden w-48 py-2 pr-4 font-medium lg:table-cell">{t.columns.audience}</th>
                   <th scope="col" className="w-36 py-2 pr-4 font-medium sm:w-44">{t.columns.status}</th>
                   <th scope="col" className="hidden w-40 py-2 font-medium md:table-cell">{t.columns.updated}</th>
+                  {removable ? (
+                    <th scope="col" className="w-12 py-2">
+                      <span className="sr-only">{t.columns.actions}</span>
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
                 {shown.map((row) => (
-                  <tr key={row.key} className="border-b border-line align-baseline hover:bg-surface/70">
+                  <Fragment key={row.key}>
+                  <tr className="group border-b border-line align-baseline hover:bg-surface/70">
                     <td className="py-2.5 pr-4">
                       {row.href ? (
                         <Link
@@ -271,7 +312,51 @@ export function DocumentsView({
                     <td className="hidden py-2.5 text-meta text-ink-soft tabular-nums md:table-cell">
                       {date.format(new Date(row.at))}
                     </td>
+                    {removable ? (
+                      <td className="py-1.5 text-right align-middle">
+                        {row.uploads.length && confirming !== row.key ? (
+                          <button
+                            type="button"
+                            aria-label={t.remove.label(row.title)}
+                            title={t.remove.label(row.title)}
+                            onClick={() => {
+                              setOutcome(null);
+                              setConfirming(row.key);
+                            }}
+                            className="inline-flex size-8 items-center justify-center rounded-control text-ink-faint transition-colors hover:bg-danger/10 hover:text-danger focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-signal max-md:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                          >
+                            <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
+                          </button>
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
+                  {confirming === row.key ? (
+                    <tr className="border-b border-line bg-surface/70">
+                      <td colSpan={6} className="py-3 pr-2">
+                        <div className="flex flex-wrap items-center justify-end gap-3">
+                          <p className="mr-auto text-meta text-ink text-pretty">{t.remove.confirm(row.title)}</p>
+                          <button
+                            type="button"
+                            disabled={deleting === row.key}
+                            onClick={() => deleteRow(row)}
+                            className="h-9 rounded-control bg-danger px-3 text-meta font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
+                          >
+                            {deleting === row.key ? t.remove.working : t.remove.yes}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deleting === row.key}
+                            onClick={() => setConfirming(null)}
+                            className="text-meta font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline disabled:cursor-wait disabled:opacity-60"
+                          >
+                            {t.remove.cancel}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
