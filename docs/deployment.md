@@ -178,6 +178,22 @@ provider; the documents and the database stay on the server. Ollama keeps
 running: removing the four lines brings the local model back, and its
 memory use keeps the instance above Oracle's idle threshold.
 
+## Security (Phase 10b)
+
+- Questions per person: `QUESTIONS_PER_HOUR` (20) and `QUESTIONS_PER_DAY`
+  (100), counted in the API process before any model call; past them the
+  API answers 429 with `Retry-After` and the page says when to come back.
+  With a hosted model this also caps what one person can cost.
+- Browser headers (Caddyfile): HSTS, `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy`,
+  `Permissions-Policy` and `Cross-Origin-Opener-Policy`. A Content
+  Security Policy needs per-request nonces in Next.js: not yet.
+- The server: security updates install themselves
+  (`unattended-upgrades`); SSH takes keys only, never passwords, and never
+  root (`/etc/ssh/sshd_config.d/99-eka-hardening.conf`); `rpcbind`, which
+  nothing here uses, is disabled. Only 22, 80 and 443 are open, in the
+  Oracle security list and on the host.
+
 ## Not yet (rest of Phase 10)
 
 E-mail delivery and the fictional company's sales database.

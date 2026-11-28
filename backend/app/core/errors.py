@@ -39,7 +39,19 @@ class UnavailableError(DomainError):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
 
+class TooManyRequestsError(DomainError):
+    """The person asked too much in a short time; retry_after is in seconds."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+
+    def __init__(self, message: str, *, retry_after: int):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 async def domain_error_handler(request: Request, exc: DomainError) -> JSONResponse:
     detail = exc.message if exc.message.endswith(".") else exc.message + "."
+    retry_after = getattr(exc, "retry_after", None)
+    headers = {"Retry-After": str(retry_after)} if retry_after else None
 
-    return JSONResponse(status_code=exc.status_code, content={"detail": detail})
+    return JSONResponse(status_code=exc.status_code, content={"detail": detail}, headers=headers)

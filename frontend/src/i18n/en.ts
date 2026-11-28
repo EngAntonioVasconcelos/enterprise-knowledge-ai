@@ -93,6 +93,7 @@ export const en: Messages = {
       invalid: "The question is not valid. Write between 1 and 500 characters.",
       signedOut: "Your session has ended. Sign in again to continue.",
       network: "Could not reach the server. Check your connection and try again.",
+      tooMany: "You asked many questions in a row. You can ask up to 20 an hour and 100 a day; try again in a while.",
       unknown: "Something went wrong on our side. Try again in a moment.",
     },
     tryAgain: "Try again",

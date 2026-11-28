@@ -106,6 +106,10 @@ class Settings(BaseSettings):
     # Before an answer is shown, the model checks that it responds to the
     # question (AL-2): one more model call per answer.
     ANSWER_RELEVANCE_CHECK: bool = True
+    # Questions one person may ask (0 turns a limit off), so nobody uses up
+    # the model for everyone (Phase 10b).
+    QUESTIONS_PER_HOUR: int = 20
+    QUESTIONS_PER_DAY: int = 100
     # The check's prompt, chosen with the model: v1 for the small local
     # model, v3 for a larger hosted one (Phase 8).
     RELEVANCE_PROMPT_VERSION: str = "v1"

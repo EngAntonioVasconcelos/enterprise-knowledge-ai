@@ -93,6 +93,7 @@ export const ptPT = {
       invalid: "A pergunta n\u00e3o \u00e9 v\u00e1lida. Escreve entre 1 e 500 caracteres.",
       signedOut: "A tua sess\u00e3o terminou. Entra de novo para continuar.",
       network: "N\u00e3o foi poss\u00edvel contactar o servidor. Verifica a liga\u00e7\u00e3o e tenta de novo.",
+      tooMany: "Fizeste muitas perguntas seguidas. Podes fazer at\u00e9 20 por hora e 100 por dia; tenta de novo daqui a pouco.",
       unknown: "Algo correu mal do nosso lado. Tenta de novo daqui a pouco.",
     },
     tryAgain: "Tentar de novo",
