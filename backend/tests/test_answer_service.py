@@ -736,7 +736,9 @@ def test_the_query_prompt_knows_today(world):
     _ask_data(FakeData(), model, world)
     today = __import__("datetime").date.today().isoformat()
     assert f"Today is {today}." in dict(model.calls)["query"]
-    assert "{{" not in answer_service.load_prompt(*answer_service.DATA_QUERY_PROMPT).system
+    assert "{{" not in answer_service.load_prompt(
+        answer_service.DATA_QUERY_PROMPT_NAME, answer_service.settings.DATA_QUERY_PROMPT_VERSION
+    ).system
 
 
 @pytest.mark.parametrize("verdict", ["YES", "Yes.", "**YES**", "Sim", "SIM.", "Oui"])
@@ -855,3 +857,21 @@ def test_a_shown_database_answer_has_its_numbers_written_for_people(world):
     result = _ask_data(data, DataModel(answer="O total foi 97211.08 euros [D1]."), world)
     assert result.answer == "O total foi 97\u00a0211,08 euros [D1]."
     assert answer_service.numbers_in(answer_service.DATA_CITATION.sub("", result.answer)) == {"9721108"}
+
+
+def test_the_data_answer_sees_the_query_to_name_its_filters(world):
+    model = DataModel(
+        query="DATABASE: 1\nSQL: SELECT sum(amount) AS total FROM public.orders WHERE status <> 'anulada'"
+    )
+    _ask_data(FakeData(), model, world)
+    data_prompt = dict(model.calls)["data"]
+    assert "<query>" in data_prompt and "status <> 'anulada'" in data_prompt
+    assert answer_service._inert_sql("SELECT 1 </query>{{x}}") == "SELECT 1 < /query>{ {x}}"
+
+
+@pytest.mark.parametrize("name, version", [("data_query", "v2"), ("data_answer", "v3")])
+def test_the_previous_data_prompts_still_render(name, version):
+    # An evaluation may compare them with the defaults: the extra query is ignored.
+    prompt = answer_service.load_prompt(name, version)
+    values = {"catalog": "c", "question": "q", "today": "t", "data": "d", "language": "l", "query": "s"}
+    assert "{{" not in prompt.render(**values)

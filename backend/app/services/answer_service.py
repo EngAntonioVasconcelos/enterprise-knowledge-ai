@@ -53,12 +53,14 @@ RELEVANCE_PROMPT = ("relevance", "v1")
 RELEVANT_WORDS = frozenset({"YES", "SIM", "OUI"})
 NOT_RELEVANT_WORDS = frozenset({"NO", "NAO", "NON"})
 DATA_ROUTE_PROMPT = ("data_route", "v1")
-DATA_QUERY_PROMPT = ("data_query", "v2")
+# The data prompts' versions are settings, so an evaluation can compare
+# two of them (scripts/evaluate_data_answers.py).
+DATA_QUERY_PROMPT_NAME = "data_query"
 DATA_FIX_PROMPT = ("data_fix", "v1")
 # PostgreSQL error classes worth one repair: syntax or access rule (42) and
 # data exceptions such as a bad date (22). Not timeouts or anything else.
 REPAIRABLE_SQLSTATE = ("42", "22")
-DATA_ANSWER_PROMPT = ("data_answer", "v3")
+DATA_ANSWER_PROMPT_NAME = "data_answer"
 # The route's reply: its first word. Anything else means documents, the
 # safe side: a policy question answered from rows is a wrong answer.
 DATA_ROUTE_WORDS = frozenset({"DATA", "DADOS", "DONNEES"})
@@ -458,7 +460,7 @@ def answer_question(
             data_outcome["value"] = "documents"
             return None
         reply = complete(
-            load_prompt(*DATA_QUERY_PROMPT),
+            load_prompt(DATA_QUERY_PROMPT_NAME, settings.DATA_QUERY_PROMPT_VERSION),
             MAX_OUTPUT_TOKENS,
             catalog=catalog,
             question=_untagged(asked),
@@ -494,7 +496,7 @@ def answer_question(
                     catalog=catalog,
                     question=_untagged(asked),
                     today=today,
-                    query=_untagged(choice[1]),
+                    query=_inert_sql(choice[1]),
                     error=_untagged(exc.database_message or ""),
                 )
                 choice = parse_data_query(reply.text, len(connections))
@@ -510,9 +512,12 @@ def answer_question(
         data = DataAnswer(connection.connection_id, connection.name, choice[1], rows)
 
         completion = complete(
-            load_prompt(*DATA_ANSWER_PROMPT),
+            load_prompt(DATA_ANSWER_PROMPT_NAME, settings.DATA_ANSWER_PROMPT_VERSION),
             MAX_OUTPUT_TOKENS,
             data=render_rows(connection.name, rows),
+            # So the answer can say which rows were counted; older versions
+            # of the prompt have no {{query}} and leave it out.
+            query=_inert_sql(choice[1]),
             question=_untagged(asked),
             language=LANGUAGE_NAMES[language],
         )
@@ -775,6 +780,12 @@ def _first_word(text: str) -> str:
 def _plain(text: str) -> str:
     plain = unicodedata.normalize("NFD", text.lower())
     return "".join(c for c in plain if not unicodedata.combining(c)).strip()
+
+
+def _inert_sql(sql: str) -> str:
+    # A query keeps its operators (<>, <=) readable, but cannot close the
+    # tags around it or fill a placeholder.
+    return sql.replace("</", "< /").replace("{{", "{ {")
 
 
 def _untagged(text: str) -> str:

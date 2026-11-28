@@ -34,12 +34,13 @@ the agent answers from documents only.
 When the person may use at least one database, a first short call
 (prompt `data_route_v1`, AL-4g) chooses DATA or DOCUMENTS from the
 question and the catalog; anything but DATA goes to the documents. Then a
-call (prompt `data_query_v2`, which also gives today's date) sees the question and the catalogs (table and
+call (prompt `data_query_v3`, which also gives today's date) sees the question and the catalogs (table and
 column names, types, comments; never rows) and replies with
 `DATABASE: n` and a `SQL:` query, or `NONE`.
 
 1. A query runs through the gateway; its rows go to the model (prompt
-   `data_answer_v3`) between `<data id="D1">` tags.
+   `data_answer_v4`) between `<data id="D1">` tags, with the query itself
+   between `<query>` tags.
 2. The answer must cite `[D1]`, and every number in it must be in the rows
    (20.00 may be written 20, 10.50 may be 10,5) or in the question.
 3. The relevance check of AL-2 runs as for documents.
@@ -50,6 +51,26 @@ column names, types, comments; never rows) and replies with
 5. NONE, a refused or failing query, or no rows: the documents get their
    turn while the budget allows (AL-2 limits). An answer that fails a
    check is never shown.
+
+### What a total counts (AL23)
+
+A query can be right as SQL and wrong as business: the first production
+test summed cancelled invoices into "how much did we invoice". Two
+defences since `data_query_v3` and `data_answer_v4` (the versions are the
+settings `DATA_QUERY_PROMPT_VERSION` and `DATA_ANSWER_PROMPT_VERSION`):
+
+- The catalog's comments may say what values mean ("anulada: cancelled,
+  not revenue"). The query prompt uses those meanings, and a cancelled,
+  void or deleted row never counts in a total unless asked for. Comments
+  stay data: they describe, they never give orders.
+- The answer sees the query and says which rows it counted when the query
+  keeps or leaves out rows by a value ("sem as faturas anuladas"), so the
+  person sees the assumption without opening the query.
+
+`scripts/evaluate_data_answers.py` now accepts only the totals without
+cancelled invoices. To compare with the previous prompts:
+
+    docker compose -f ../infrastructure/dev/docker-compose.yml run --rm -e DATA_QUERY_PROMPT_VERSION=v2 -e DATA_ANSWER_PROMPT_VERSION=v3 backend python -m scripts.evaluate_data_answers
 
 Choosing, writing, answering and checking cost 4 model steps, and a
 repair one more: the default budget is 5 (AL-4h). Owners and admins can
