@@ -28,6 +28,8 @@ describe("the privacy page", () => {
     expect(proxy).toContain('const PRIVACY_PAGE = "/privacidade"');
     expect(proxy).toContain("pathname === PRIVACY_PAGE");
     expect(readFileSync("src/app/page.tsx", "utf8")).toContain('href="/privacidade"');
+    // On the entry page it says what it opens, not just a word.
+    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("{all.privacy.title}");
     expect(readFileSync("src/components/shell/AccountMenu.tsx", "utf8")).toContain('href="/privacidade"');
   });
 });

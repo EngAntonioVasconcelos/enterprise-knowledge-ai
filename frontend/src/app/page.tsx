@@ -1,3 +1,4 @@
+import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -47,11 +48,13 @@ export default async function SignInPage({
           {problem === "invite" ? t.problems.otherAccount : t.action}
         </a>
         <p className="mt-3 text-meta text-ink-faint">{t.note}</p>
-        <p className="mt-8 text-meta">
-          <Link href="/privacidade" className="text-ink-faint underline underline-offset-2 hover:text-ink">
-            {all.privacy.link}
-          </Link>
-        </p>
+        <Link
+          href="/privacidade"
+          className="mt-8 inline-flex h-9 items-center gap-2 rounded-control border border-signal/30 bg-surface px-3.5 text-meta font-medium text-signal-deep transition-colors outline-none hover:border-signal hover:bg-signal-wash focus-visible:ring-2 focus-visible:ring-signal"
+        >
+          <ShieldCheck aria-hidden className="size-4 text-signal" />
+          {all.privacy.title}
+        </Link>
       </section>
 
       <Specimen t={all.specimen} />
