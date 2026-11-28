@@ -43,7 +43,9 @@ column names, types, comments; never rows) and replies with
    between `<query>` tags.
 2. The answer must cite `[D1]`, and every number in it must be in the rows
    (20.00 may be written 20, 10.50 may be 10,5) or in the question.
-3. The relevance check of AL-2 runs as for documents.
+3. The check runs as for documents; since Phase 9d (`relevance_v2`) it
+   also sees the query and refuses an answer whose query counts something
+   other than what was asked.
 4. A query the database refuses for its SQL (error class 42, such as an
    unknown column, or 22, such as a bad date) gets one repair (prompt
    `data_fix_v1`): the model sees its query and the database's error, both

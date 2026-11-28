@@ -301,6 +301,34 @@ alone; a first question has none. When the budget runs out, the person gets
 - The extractive stand-in used in tests says YES when the question and the
   answer share two words or more.
 
+## Phase 9d: the check also sees the evidence
+
+The relevance check of AL-2 asked one thing: does the answer respond to
+the question? An answer could pass it and still be wrong: on the held-out
+questions, prompt v5 answered "a quem envio o pedido para fazer um
+curso?" with "Recursos Humanos [2]", and source [2] said no such thing;
+in production a data answer listed five clients from a query that left
+one out. Both looked verified.
+
+`relevance_v2` (the default; `RELEVANCE_PROMPT_VERSION`) gets the same
+single YES or NO call, so it costs no extra step, but it also sees the
+evidence between `<evidence>` tags: the passages the answer cites (only
+those), or the data query. It says YES only if the answer responds and
+the evidence backs it: every fact said in the cited sources, or a query
+that counts what was asked, without a condition the question did not ask
+for and without the rows it excludes. The evidence is customer text and
+cannot close its tag. The check reads more text, so it takes a little
+longer on a CPU.
+
+Measured before it became the default, on the held-out questions (never
+used to tune anything) and the data questions:
+
+    docker compose -f ../infrastructure/dev/docker-compose.yml run --rm backend python scripts/container_env.py python -m scripts.evaluate_answers --questions holdout
+    docker compose -f ../infrastructure/dev/docker-compose.yml run --rm -e RELEVANCE_PROMPT_VERSION=v1 backend python scripts/container_env.py python -m scripts.evaluate_answers --questions holdout
+
+The rule, set before the run: no wrong answer, and at most 2 fewer
+correct answers than v1.
+
 ## Answers from databases (Phase 7, AL-4)
 
 With a data gateway configured and a database the person may use, the

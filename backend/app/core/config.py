@@ -106,6 +106,9 @@ class Settings(BaseSettings):
     # Before an answer is shown, the model checks that it responds to the
     # question (AL-2): one more model call per answer.
     ANSWER_RELEVANCE_CHECK: bool = True
+    # The check's prompt: v2 also sees the evidence and refuses an answer it
+    # does not back (Phase 9d).
+    RELEVANCE_PROMPT_VERSION: str = "v2"
     # The data gateway (AL-4): the internal service that runs the agent's
     # read-only queries on customer databases. Empty URL = no data tool.
     # DATA_GATEWAY_TOKEN is a secret: only in .env, never in Git.

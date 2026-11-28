@@ -48,7 +48,10 @@ from app.services.search_service import SearchHit, search
 logger = logging.getLogger("eka.answers")
 
 PROMPT_NAME = "answer"
-RELEVANCE_PROMPT = ("relevance", "v1")
+# The check before an answer is shown; v2 also sees the evidence (the
+# cited passages, or the query) and refuses an answer it does not back
+# (Phase 9d). Its version is a setting, so an evaluation can compare.
+RELEVANCE_PROMPT_NAME = "relevance"
 # The relevance check's reply: its first word, without accents or marks.
 RELEVANT_WORDS = frozenset({"YES", "SIM", "OUI"})
 NOT_RELEVANT_WORDS = frozenset({"NO", "NAO", "NON"})
@@ -533,7 +536,9 @@ def answer_question(
                 refused = no_answer([], None, issues, completion.model, draft=text)
             elif check:
                 started = time.perf_counter()
-                relevant = responds_to_question(get_model(), asked, text)
+                relevant = responds_to_question(
+                    get_model(), asked, text, evidence=f"<query>\n{_inert_sql(choice[1])}\n</query>"
+                )
                 add_time("relevance", started)
                 spent["steps"] += 1
                 if not relevant:
@@ -610,7 +615,12 @@ def answer_question(
         relevant = None
         if check:
             started = time.perf_counter()
-            relevant = responds_to_question(get_model(), with_context(question, previous), text)
+            relevant = responds_to_question(
+                get_model(),
+                with_context(question, previous),
+                text,
+                evidence=render_sources([s for s in sources if s.number in cited]),
+            )
             add_time("relevance", started)
             spent["steps"] += 1
             if not relevant:
@@ -743,22 +753,24 @@ def data_numbers(result: DataResult) -> set[str]:
     return numbers | numbers_in(data_text(result))
 
 
-def responds_to_question(model, question: str, answer: str) -> bool:
-    """The model's yes or no: does the answer respond to the question?
+def responds_to_question(model, question: str, answer: str, evidence: str = "") -> bool:
+    """The model's yes or no: does the answer respond to the question, and
+    does the evidence (the cited passages, or the data query) back it?
 
-    The answer holds text from the documents, so it is passed as data
-    between tags. The reply's first word decides: YES, or its Portuguese
+    The answer and the evidence hold customer text, so they are passed as
+    data between tags; the evidence cannot close its own tag. The reply's first word decides: YES, or its Portuguese
     or French form (small models answer in the question's language), is a
     yes; anything else counts as NO. When the check cannot run, the answer
     is not shown. The log says only which kind of word came back.
     """
-    prompt = load_prompt(*RELEVANCE_PROMPT)
+    prompt = load_prompt(RELEVANCE_PROMPT_NAME, settings.RELEVANCE_PROMPT_VERSION)
     try:
         completion = model.complete(
             prompt.system,
             prompt.render(
                 question=_untagged(question),
                 answer=_untagged(DATA_CITATION.sub("", CITATION.sub("", answer))),
+                evidence=re.sub(r"</?evidence", "(evidence", evidence, flags=re.IGNORECASE),
             ),
             max_tokens=3,
         )
