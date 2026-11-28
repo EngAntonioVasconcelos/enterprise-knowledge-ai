@@ -31,6 +31,46 @@ export const fr: Messages = {
     quoted: (text: string) => `\u00ab\u00a0${text}\u00a0\u00bb`,
     passage: "Chaque collaborateur a droit \u00e0 25 jours ouvr\u00e9s de cong\u00e9s par ann\u00e9e civile.",
   },
+  privacy: {
+    link: "Confidentialit\u00e9",
+    title: "Comment nous traitons vos donn\u00e9es",
+    updated: "Mise \u00e0 jour le 28 novembre 2026.",
+    intro: "Ceci est une d\u00e9monstration sur invitation d\u2019un projet de portfolio, pas un service commercial. Nous gardons le minimum pour vous donner acc\u00e8s et r\u00e9pondre \u00e0 vos questions, et tout ce que nous gardons reste dans l\u2019Union europ\u00e9enne.",
+    whoTitle: "Qui est responsable",
+    who: (name: string) => `Le responsable du traitement de vos donn\u00e9es est ${name}. Pour toute demande les concernant, \u00e9crivez \u00e0`,
+    back: "Retour \u00e0 la connexion",
+    sections: [
+      { title: "Ce que nous gardons", items: [
+        "Votre compte : nom, e-mail et photo de profil, que Auth0 nous envoie quand vous vous connectez.",
+        "Vos questions et leurs r\u00e9ponses, dans votre historique. Vous seul les voyez. Elles sont supprim\u00e9es automatiquement \u00e0 la fin de la dur\u00e9e choisie par votre organisation (90 jours si elle n\u2019en choisit pas d\u2019autre), et vous pouvez les supprimer avant dans l\u2019Historique.",
+        "Les documents que vous envoyez ou connectez, comme ceux de Google Drive, pour r\u00e9pondre aux questions de votre organisation. Vous pouvez supprimer les fichiers que vous avez envoy\u00e9s dans la liste des Documents.",
+        "Des comptages d\u2019utilisation pour le tableau de bord de l\u2019organisation, qui ne montre jamais qui a pos\u00e9 la question. Ils sont gard\u00e9s jusqu\u2019\u00e0 un an.",
+        "Des journaux techniques du serveur, pour corriger les erreurs. Ils sont remplac\u00e9s automatiquement par les plus r\u00e9cents.",
+      ] },
+      { title: "\u00c0 quoi elles servent", items: [
+        "Uniquement \u00e0 vous donner acc\u00e8s et \u00e0 r\u00e9pondre \u00e0 vos questions avec les documents auxquels vous avez acc\u00e8s. Pas de publicit\u00e9, pas de vente de donn\u00e9es, et vos donn\u00e9es n\u2019entra\u00eenent pas de mod\u00e8les d\u2019IA.",
+        "La base l\u00e9gale est l\u2019int\u00e9r\u00eat l\u00e9gitime \u00e0 montrer le produit aux personnes invit\u00e9es (article 6, paragraphe 1, point f) du RGPD).",
+      ] },
+      { title: "Qui nous aide", items: [
+        "Oracle Cloud, \u00e0 Francfort (Allemagne) : le serveur, la base de donn\u00e9es et les sauvegardes.",
+        "Auth0 (Okta), dans sa r\u00e9gion de l\u2019Union europ\u00e9enne : la connexion.",
+        "Mistral AI, en France : r\u00e9dige les r\u00e9ponses. Il re\u00e7oit la question et les passages trouv\u00e9s, et ne les utilise pas pour entra\u00eener des mod\u00e8les.",
+        "Google Drive, seulement si vous connectez votre compte : nous lisons les documents avec les droits de votre compte Google.",
+        "Checkly : v\u00e9rifie toutes les 10 minutes que le site r\u00e9pond. Il ne re\u00e7oit aucune donn\u00e9e personnelle.",
+      ] },
+      { title: "Sauvegardes", items: [
+        "Nous faisons une copie quotidienne de la base de donn\u00e9es et des fichiers, uniquement pour r\u00e9cup\u00e9rer apr\u00e8s une panne. Elle reste 7 jours sur le serveur et 30 jours dans un stockage Oracle de la m\u00eame r\u00e9gion. Ce que vous supprimez dispara\u00eet des copies quand elles expirent.",
+      ] },
+      { title: "Cookies", items: [
+        "Nous n\u2019utilisons que les cookies n\u00e9cessaires : celui de la session, pour rester connect\u00e9, et celui de la langue de l\u2019interface. Aucun cookie de publicit\u00e9 ni de statistiques.",
+      ] },
+      { title: "Vos droits", items: [
+        "Vous pouvez demander \u00e0 voir, corriger, supprimer ou recevoir une copie de vos donn\u00e9es, et vous opposer \u00e0 leur traitement. Nous r\u00e9pondons dans un d\u00e9lai d\u2019un mois.",
+        "Pour supprimer votre compte, \u00e9crivez au contact ci-dessus : nous supprimons le compte, l\u2019historique et les fichiers que vous avez envoy\u00e9s.",
+        "Si vous pensez que vos donn\u00e9es n\u2019ont pas \u00e9t\u00e9 bien trait\u00e9es, vous pouvez porter plainte aupr\u00e8s de votre autorit\u00e9 de protection des donn\u00e9es ; au Portugal, la CNPD (Comiss\u00e3o Nacional de Prote\u00e7\u00e3o de Dados).",
+      ] },
+    ],
+  },
   nav: {
     rail: "Barre de navigation",
     topbar: "Organisation et commandes",

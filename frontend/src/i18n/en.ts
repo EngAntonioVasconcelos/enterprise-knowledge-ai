@@ -30,6 +30,46 @@ export const en: Messages = {
     quoted: (text: string) => `\u201c${text}\u201d`,
     passage: "Every employee is entitled to 25 working days of holiday per calendar year.",
   },
+  privacy: {
+    link: "Privacy",
+    title: "How we handle your data",
+    updated: "Updated on 28 November 2026.",
+    intro: "This is an invitation-only demo of a portfolio project, not a commercial service. We keep the minimum needed to give you access and answer your questions, and everything we keep stays in the European Union.",
+    whoTitle: "Who is responsible",
+    who: (name: string) => `The controller of your data is ${name}. For any request about it, write to`,
+    back: "Back to sign in",
+    sections: [
+      { title: "What we keep", items: [
+        "Your account: name, email and profile picture, which Auth0 sends us when you sign in.",
+        "Your questions and their answers, in your history. Only you can see them. They are deleted automatically after the period your organization chooses (90 days unless it picks another), and you can delete them sooner in History.",
+        "The documents you upload or connect, such as those from Google Drive, to answer your organization\u2019s questions. You can delete the files you uploaded from the Documents list.",
+        "Usage counts for the organization\u2019s dashboard, which never shows who asked. They are kept for up to a year.",
+        "Technical server logs, to fix errors. They are replaced automatically by newer ones.",
+      ] },
+      { title: "What we use it for", items: [
+        "Only to give you access and to answer your questions from the documents you can access. There is no advertising, we do not sell data, and your data does not train AI models.",
+        "The legal basis is the legitimate interest in showing the product to the people invited (Article 6(1)(f) GDPR).",
+      ] },
+      { title: "Who helps us", items: [
+        "Oracle Cloud, in Frankfurt (Germany): the server, the database and the backups.",
+        "Auth0 (Okta), in its European Union region: signing in.",
+        "Mistral AI, in France: writes the answers. It receives the question and the passages found, and does not use them to train models.",
+        "Google Drive, only if you connect your account: we read the documents with your Google account\u2019s permissions.",
+        "Checkly: checks every 10 minutes that the site responds. It receives no personal data.",
+      ] },
+      { title: "Backups", items: [
+        "We make a daily copy of the database and the files, only to recover from a failure. It stays 7 days on the server and 30 days in Oracle storage in the same region. What you delete leaves the copies as they expire.",
+      ] },
+      { title: "Cookies", items: [
+        "We only use the cookies we need: the session one, to keep you signed in, and the one for the interface language. There are no advertising or analytics cookies.",
+      ] },
+      { title: "Your rights", items: [
+        "You can ask to see, correct, delete or receive a copy of your data, and object to its processing. We answer within one month.",
+        "To delete your account, write to the contact above: we delete the account, the history and the files you uploaded.",
+        "If you think your data was not handled well, you can complain to your data protection authority; in Portugal, the CNPD (Comiss\u00e3o Nacional de Prote\u00e7\u00e3o de Dados).",
+      ] },
+    ],
+  },
   nav: {
     rail: "Navigation bar",
     topbar: "Organization and commands",

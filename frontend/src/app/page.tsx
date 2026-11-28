@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Wordmark } from "@/components/Wordmark";
@@ -46,6 +47,11 @@ export default async function SignInPage({
           {problem === "invite" ? t.problems.otherAccount : t.action}
         </a>
         <p className="mt-3 text-meta text-ink-faint">{t.note}</p>
+        <p className="mt-8 text-meta">
+          <Link href="/privacidade" className="text-ink-faint underline underline-offset-2 hover:text-ink">
+            {all.privacy.link}
+          </Link>
+        </p>
       </section>
 
       <Specimen t={all.specimen} />
