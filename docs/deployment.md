@@ -168,6 +168,8 @@ and is the limit the evaluations keep finding. A hosted model changes only
     LLM_MODEL=mistral-small-latest
     LLM_API_KEY=...            # secret: only in .env
     LLM_SEED_FIELD=random_seed # Mistral's name for the seed
+    ANSWER_PROMPT_VERSION=v4   # answers in the question's language
+    RELEVANCE_PROMPT_VERSION=v3 # the check worded for a larger model
 
 then `docker compose up -d api`. Mistral is a French company and its API
 runs in the EU; the account's option to use API data for training must be

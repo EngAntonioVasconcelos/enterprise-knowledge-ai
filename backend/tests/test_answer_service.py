@@ -462,7 +462,7 @@ def test_a_failed_relevance_check_shows_no_answer(agent):
 
 def test_the_extractive_stand_in_judges_by_shared_words():
     model = llm.ExtractiveModel()
-    prompt = answer_service.load_prompt(*answer_service.RELEVANCE_PROMPT)
+    prompt = answer_service.load_prompt(answer_service.RELEVANCE_PROMPT_NAME, "v1")
     yes = model.complete(prompt.system, prompt.render(question="dias de ferias por ano", answer="25 dias de ferias"), max_tokens=3)
     no = model.complete(prompt.system, prompt.render(question="quantos dias transitam", answer="25 dias de ferias"), max_tokens=3)
     assert (yes.text, no.text) == ("YES", "NO")
@@ -875,3 +875,17 @@ def test_the_previous_data_prompts_still_render(name, version):
     prompt = answer_service.load_prompt(name, version)
     values = {"catalog": "c", "question": "q", "today": "t", "data": "d", "language": "l", "query": "s"}
     assert "{{" not in prompt.render(**values)
+
+
+@pytest.mark.parametrize("version", ["v1", "v3"])
+def test_every_relevance_prompt_renders(version):
+    prompt = answer_service.load_prompt(answer_service.RELEVANCE_PROMPT_NAME, version)
+    rendered = prompt.render(question="q?", answer="a.")
+    assert "YES or NO" in prompt.system and "<question>q?</question>" in rendered
+
+
+def test_the_relevance_prompt_follows_the_setting(agent, monkeypatch):
+    monkeypatch.setattr(answer_service.settings, "RELEVANCE_PROMPT_VERSION", "v3")
+    agent["model"] = AgentModel(["Tens 25 dias uteis [1]."], ["YES"])
+    _ask_agent()
+    assert "even if it is short" in agent["model"].relevance_prompts[0][0]

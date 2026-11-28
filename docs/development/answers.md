@@ -313,6 +313,19 @@ is never written to a file:
 
 `-e LLM_API_KEY` without a value takes it from the shell's environment.
 
+Measured on 28 Nov 2026 with mistral-small-latest. With the prompts tuned
+for gemma3:4b (answer v3, relevance v1), the held-out questions gave 16 of
+31 correct, 0 wrong: the drafts were right, but 15 answers came in another
+language and the check refused right answers ("Tens direito a 25 dias uteis
+de ferias por ano civil" for "quantos dias uteis de ferias tenho por ano").
+Without the check: 30 of 31, 0 wrong, 0 invented, 0 leaks, 1.4 s per
+answer, so the check was the limit. Answer v4 (the language decided by the
+code) brought the other-language answers to 1 of 64. On six fixed cases
+(three right answers, three off the subject) relevance v1 judged 4 of 6
+with this model and relevance v3 6 of 6: v3 says a right answer may be
+short, add detail or use other words. The prompt versions are chosen with
+the model, in `.env`.
+
 ## Answers from databases (Phase 7, AL-4)
 
 With a data gateway configured and a database the person may use, the
