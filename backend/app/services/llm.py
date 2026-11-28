@@ -60,9 +60,13 @@ class OpenAICompatible:
         timeout: float,
         transport: httpx.BaseTransport | None = None,
         seed: int | None = None,
+        seed_field: str = "seed",
     ):
         self.model = model
         self.seed = seed
+        # OpenAI and Ollama call it "seed"; Mistral's API calls it
+        # "random_seed" (LLM_SEED_FIELD).
+        self.seed_field = seed_field
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"),
@@ -86,7 +90,7 @@ class OpenAICompatible:
                     "max_tokens": max_tokens,
                     # A fixed seed makes local models repeatable on a CPU,
                     # where temperature 0 alone is not enough (AJ-1b).
-                    **({"seed": self.seed} if self.seed is not None else {}),
+                    **({self.seed_field: self.seed} if self.seed is not None else {}),
                 },
             )
         except httpx.HTTPError as exc:
@@ -154,7 +158,12 @@ def _cached(
         if not base_url or not model:
             raise LLMUnavailableError("set LLM_BASE_URL and LLM_MODEL to use a language model")
         return OpenAICompatible(
-            base_url, model, settings.LLM_API_KEY, timeout, seed=settings.LLM_SEED
+            base_url,
+            model,
+            settings.LLM_API_KEY,
+            timeout,
+            seed=settings.LLM_SEED,
+            seed_field=settings.LLM_SEED_FIELD,
         )
     if provider == "extractive":
         return ExtractiveModel()

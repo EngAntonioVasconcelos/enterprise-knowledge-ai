@@ -301,6 +301,18 @@ alone; a first question has none. When the budget runs out, the person gets
 - The extractive stand-in used in tests says YES when the question and the
   answer share two words or more.
 
+## Phase 8: a hosted model in the EU
+
+A model is chosen by measuring it, like a prompt: the held-out questions
+and the data questions run with the hosted model, and it replaces the local
+one only with no wrong or invented answer and no leak. The settings are
+given to the container for one run, so `.env` does not change and the key
+is never written to a file:
+
+    docker compose -f ../infrastructure/dev/docker-compose.yml run --rm -e LLM_PROVIDER=openai_compatible -e LLM_BASE_URL=https://api.mistral.ai/v1 -e LLM_MODEL=mistral-small-latest -e LLM_API_KEY -e LLM_SEED_FIELD=random_seed backend python scripts/container_env.py python -m scripts.evaluate_answers --questions holdout
+
+`-e LLM_API_KEY` without a value takes it from the shell's environment.
+
 ## Answers from databases (Phase 7, AL-4)
 
 With a data gateway configured and a database the person may use, the

@@ -84,9 +84,14 @@ services:
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       GOOGLE_OAUTH_REDIRECT_URI: https://${EKA_DOMAIN}/connections/google/callback
+      # The local model by default; a hosted EU model (Phase 8) only changes
+      # these values in .env: LLM_BASE_URL, LLM_MODEL, LLM_API_KEY and, for
+      # Mistral, LLM_SEED_FIELD=random_seed (docs/deployment.md).
       LLM_PROVIDER: openai_compatible
-      LLM_BASE_URL: http://ollama:11434/v1
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
       LLM_MODEL: ${LLM_MODEL}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_SEED_FIELD: ${LLM_SEED_FIELD:-seed}
       LLM_TIMEOUT_SECONDS: "240"
       ANSWER_PROMPT_VERSION: ${ANSWER_PROMPT_VERSION:-v3}
       DATA_GATEWAY_URL: http://data-gateway:8100

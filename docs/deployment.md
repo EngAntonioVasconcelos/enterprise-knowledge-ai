@@ -158,6 +158,24 @@ network). The platform's own database hosts are never accepted there.
 The second command creates "Vendas (exemplo)" in the organization (with
 `--organization` when there is more than one) and queues its catalog.
 
+## A hosted model in the EU (Phase 8)
+
+The local model (gemma3:4b on 2 ARM cores) takes about a minute per answer
+and is the limit the evaluations keep finding. A hosted model changes only
+`.env`, never the code:
+
+    LLM_BASE_URL=https://api.mistral.ai/v1
+    LLM_MODEL=mistral-small-latest
+    LLM_API_KEY=...            # secret: only in .env
+    LLM_SEED_FIELD=random_seed # Mistral's name for the seed
+
+then `docker compose up -d api`. Mistral is a French company and its API
+runs in the EU; the account's option to use API data for training must be
+switched off. The questions and the passages of the answer go to the
+provider; the documents and the database stay on the server. Ollama keeps
+running: removing the four lines brings the local model back, and its
+memory use keeps the instance above Oracle's idle threshold.
+
 ## Not yet (rest of Phase 10)
 
 E-mail delivery and the fictional company's sales database.
