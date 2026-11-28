@@ -79,8 +79,11 @@ LANGUAGES = ("pt", "en", "fr")
 # How prompt v4 names the language of the answer, decided here and not by
 # the model: small models drift into the language of the sources.
 LANGUAGE_NAMES = {
-    "pt": 'European Portuguese (Portugal), addressing the person as "tu" '
-    '(for example "tens", "podes"), never "voce"',
+    # Asked to address the person "as tu", models wrote "Tu faturaste...":
+    # informal verb forms, never the word itself. A longer instruction here
+    # made the model drop its citations (measured 28 Nov 2026).
+    "pt": 'European Portuguese (Portugal), informal: verb forms such as "tens" or '
+    '"podes", never the word "tu" and never "voce"',
     "en": "English",
     "fr": 'French, addressing the person as "vous"',
 }
@@ -92,6 +95,9 @@ MAX_CONTEXT_CHARS = 8000
 MAX_OUTPUT_TOKENS = 400
 
 CITATION = re.compile(r"\[(\d+)\]")
+# Tags of the request that a model sometimes copies into its reply
+# ("...somam 1250.00 [D1]. </query>"): never shown to the person.
+REQUEST_TAG = re.compile(r"</?(?:query|sources?|data|question)\b[^>]*>", re.IGNORECASE)
 # Numbers as people write them: 25, 0.40, 40 000, 1.200,50, 20000.
 NUMBER = re.compile(r"\d+(?:[ \u00a0.,]\d+)*")
 
@@ -290,7 +296,7 @@ def split_abstain(text: str) -> tuple[str, bool]:
     must never see the marker: it is removed and the rest is verified as
     any other answer; only NAO_SEI alone means "no answer".
     """
-    stripped = text.strip()
+    stripped = REQUEST_TAG.sub("", text).strip()
     if not stripped or stripped.rstrip(".").strip() == ABSTAIN:
         return "", False
     if ABSTAIN not in stripped:
