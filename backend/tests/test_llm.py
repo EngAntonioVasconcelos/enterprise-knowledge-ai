@@ -134,6 +134,15 @@ def test_the_prompt_is_versioned_and_complete():
         prompt.render(sources="x")
 
 
+def test_text_with_braces_is_inserted_as_it_is():
+    # A passage from a template or some code once stopped every answer
+    # that used it ("unfilled placeholder").
+    prompt = load_prompt("answer", "v3")
+    rendered = prompt.render(sources="Ola {{nome}}, {{question}} {{", question="q?", language="pt")
+    assert "Ola {{nome}}, {{question}} {{" in rendered
+    assert rendered.count("q?") == 1
+
+
 def test_the_seed_is_sent_only_when_set():
     bodies = []
 
