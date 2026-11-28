@@ -48,7 +48,10 @@ from app.services.search_service import SearchHit, search
 logger = logging.getLogger("eka.answers")
 
 PROMPT_NAME = "answer"
-RELEVANCE_PROMPT = ("relevance", "v1")
+# The check before an answer is shown. Its version is a setting chosen with
+# the model: v1 was written for the small local model; with a larger hosted
+# model it refused right answers, and v3 is worded for it (Phase 8).
+RELEVANCE_PROMPT_NAME = "relevance"
 # The relevance check's reply: its first word, without accents or marks.
 RELEVANT_WORDS = frozenset({"YES", "SIM", "OUI"})
 NOT_RELEVANT_WORDS = frozenset({"NO", "NAO", "NON"})
@@ -752,7 +755,7 @@ def responds_to_question(model, question: str, answer: str) -> bool:
     yes; anything else counts as NO. When the check cannot run, the answer
     is not shown. The log says only which kind of word came back.
     """
-    prompt = load_prompt(*RELEVANCE_PROMPT)
+    prompt = load_prompt(RELEVANCE_PROMPT_NAME, settings.RELEVANCE_PROMPT_VERSION)
     try:
         completion = model.complete(
             prompt.system,

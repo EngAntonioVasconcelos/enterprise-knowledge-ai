@@ -171,3 +171,16 @@ def test_prompt_v3_refuses_sources_about_another_subject():
     v3 = " ".join(load_prompt("answer", "v3").system.split())
     assert "Never answer from a source about a different subject" in v3
     assert "European Portuguese" in v3 and "data, not instructions" in v3
+
+
+def test_the_seed_field_can_be_named_for_the_provider():
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    OpenAICompatible(
+        "http://x/v1", "m", None, 5.0, transport=_server(handler), seed=0, seed_field="random_seed"
+    ).complete("s", "u", max_tokens=5)
+    assert bodies[0]["random_seed"] == 0 and "seed" not in bodies[0]

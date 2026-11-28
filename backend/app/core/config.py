@@ -106,6 +106,9 @@ class Settings(BaseSettings):
     # Before an answer is shown, the model checks that it responds to the
     # question (AL-2): one more model call per answer.
     ANSWER_RELEVANCE_CHECK: bool = True
+    # The check's prompt, chosen with the model: v1 for the small local
+    # model, v3 for a larger hosted one (Phase 8).
+    RELEVANCE_PROMPT_VERSION: str = "v1"
     # The data gateway (AL-4): the internal service that runs the agent's
     # read-only queries on customer databases. Empty URL = no data tool.
     # DATA_GATEWAY_TOKEN is a secret: only in .env, never in Git.
@@ -116,6 +119,9 @@ class Settings(BaseSettings):
     # Fixed seed sent to the model, so the same question gives the same
     # answer on a CPU (empty = do not send one).
     LLM_SEED: int | None = 0
+    # The request field that carries the seed: "seed" (OpenAI, Ollama) or
+    # "random_seed" (Mistral's API).
+    LLM_SEED_FIELD: str = "seed"
     # The answer prompt in use (app/prompts/answer_<version>.txt); a new
     # version becomes the default only after it wins the evaluation
     # (v3 since 20 Nov 2026: 50 of 54 correct, 0 wrong, 0 leaks).
