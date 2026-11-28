@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, ChevronsUpDown, LogOut } from "lucide-react";
+import { Check, ChevronsUpDown, LogOut, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useTransition } from "react";
@@ -97,6 +98,15 @@ export function AccountMenu({
             ))}
           </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
+          <DropdownMenu.Item asChild>
+            <Link
+              href="/privacidade"
+              className="flex cursor-default items-center gap-2 rounded-[4px] px-2.5 py-1.5 text-body text-ink outline-none select-none data-[highlighted]:bg-signal-wash data-[highlighted]:text-signal-deep"
+            >
+              <ShieldCheck aria-hidden className="size-4 text-ink-soft" />
+              {t.privacy.link}
+            </Link>
+          </DropdownMenu.Item>
           <DropdownMenu.Item asChild>
             <a
               href="/auth/logout"

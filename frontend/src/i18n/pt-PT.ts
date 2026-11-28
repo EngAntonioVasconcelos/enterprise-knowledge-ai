@@ -30,6 +30,46 @@ export const ptPT = {
     quoted: (text: string) => `\u00ab${text}\u00bb`,
     passage: "Cada colaborador tem direito a 25 dias \u00fateis de f\u00e9rias por ano civil.",
   },
+  privacy: {
+    link: "Privacidade",
+    title: "Como tratamos os teus dados",
+    updated: "Atualizada a 28 de novembro de 2026.",
+    intro: "Esta \u00e9 uma demonstra\u00e7\u00e3o por convite de um projeto de portef\u00f3lio, n\u00e3o um servi\u00e7o comercial. Guardamos o m\u00ednimo para te dar acesso e responder \u00e0s tuas perguntas, e tudo o que guardamos fica na Uni\u00e3o Europeia.",
+    whoTitle: "Quem \u00e9 respons\u00e1vel",
+    who: (name: string) => `O respons\u00e1vel pelos teus dados \u00e9 ${name}. Para qualquer pedido sobre eles, escreve para`,
+    back: "Voltar \u00e0 entrada",
+    sections: [
+      { title: "Que dados guardamos", items: [
+        "A tua conta: nome, e-mail e fotografia de perfil, que o Auth0 nos envia quando entras.",
+        "As tuas perguntas e as respostas, no teu hist\u00f3rico. S\u00f3 tu as v\u00eas. S\u00e3o apagadas automaticamente ao fim do prazo que a tua organiza\u00e7\u00e3o escolher (90 dias, se n\u00e3o escolher outro), e podes apag\u00e1-las antes no Hist\u00f3rico.",
+        "Os documentos que envias ou ligas, como os do Google Drive, para responder \u00e0s perguntas da tua organiza\u00e7\u00e3o. Podes apagar os ficheiros que enviaste na lista de Documentos.",
+        "Contagens de uso para o painel da organiza\u00e7\u00e3o, que nunca mostra quem perguntou. Ficam at\u00e9 um ano.",
+        "Registos t\u00e9cnicos do servidor, para corrigir erros. S\u00e3o substitu\u00eddos automaticamente pelos mais recentes.",
+      ] },
+      { title: "Para que os usamos", items: [
+        "S\u00f3 para te dar acesso e responder \u00e0s tuas perguntas com os documentos a que tens acesso. N\u00e3o h\u00e1 publicidade, n\u00e3o vendemos dados e os teus dados n\u00e3o treinam modelos de IA.",
+        "A base legal \u00e9 o interesse leg\u00edtimo em mostrar o produto a quem foi convidado (artigo 6.\u00ba, n.\u00ba 1, al\u00ednea f) do RGPD).",
+      ] },
+      { title: "Quem nos ajuda", items: [
+        "Oracle Cloud, em Frankfurt (Alemanha): o servidor, a base de dados e as c\u00f3pias de seguran\u00e7a.",
+        "Auth0 (Okta), na regi\u00e3o da Uni\u00e3o Europeia: a entrada na conta.",
+        "Mistral AI, em Fran\u00e7a: escreve as respostas. Recebe a pergunta e as passagens encontradas, e n\u00e3o as usa para treinar modelos.",
+        "Google Drive, s\u00f3 se ligares a tua conta: lemos os documentos com as permiss\u00f5es da tua conta Google.",
+        "Checkly: verifica de 10 em 10 minutos se o site responde. N\u00e3o recebe dados pessoais.",
+      ] },
+      { title: "C\u00f3pias de seguran\u00e7a", items: [
+        "Fazemos uma c\u00f3pia di\u00e1ria da base de dados e dos ficheiros, s\u00f3 para recuperar de uma falha. Fica 7 dias no servidor e 30 dias num armazenamento da Oracle na mesma regi\u00e3o. O que apagas desaparece das c\u00f3pias quando estas expiram.",
+      ] },
+      { title: "Cookies", items: [
+        "S\u00f3 usamos os cookies necess\u00e1rios: o da sess\u00e3o, para manteres a conta aberta, e o do idioma da interface. N\u00e3o h\u00e1 cookies de publicidade nem de estat\u00edsticas.",
+      ] },
+      { title: "Os teus direitos", items: [
+        "Podes pedir para ver, corrigir, apagar ou receber uma c\u00f3pia dos teus dados, e opor-te ao seu tratamento. Respondemos no prazo de um m\u00eas.",
+        "Para apagar a tua conta, escreve para o contacto acima: apagamos a conta, o hist\u00f3rico e os ficheiros que enviaste.",
+        "Se achares que os teus dados n\u00e3o foram bem tratados, podes apresentar queixa \u00e0 CNPD (Comiss\u00e3o Nacional de Prote\u00e7\u00e3o de Dados).",
+      ] },
+    ],
+  },
   nav: {
     rail: "Barra de navega\u00e7\u00e3o",
     topbar: "Organiza\u00e7\u00e3o e comandos",
