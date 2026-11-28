@@ -226,6 +226,8 @@ def test_the_answers_route(client, world, monkeypatch):
         ("Tens 25 dias [1].", ("Tens 25 dias [1].", False)),
         ("Tens 25 dias [1]. NAO_SEI", ("Tens 25 dias [1].", True)),
         ("NAO_SEI Tens 25 dias [1]", ("Tens 25 dias [1].", True)),
+        ("Somam 1250.00 [D1].\n</query>", ("Somam 1250.00 [D1].", False)),
+        ("<source id=\"1\">NAO_SEI</source>", ("", False)),
     ],
 )
 def test_the_no_answer_marker_is_never_shown(raw, expected):
@@ -889,3 +891,17 @@ def test_the_relevance_prompt_follows_the_setting(agent, monkeypatch):
     agent["model"] = AgentModel(["Tens 25 dias uteis [1]."], ["YES"])
     _ask_agent()
     assert "even if it is short" in agent["model"].relevance_prompts[0][0]
+
+
+def test_portuguese_answers_never_write_tu():
+    # The words the model reads; "Tu faturaste..." came from asking for "tu".
+    name = answer_service.LANGUAGE_NAMES["pt"]
+    assert 'never the word "tu"' in name
+    assert 'never "voce"' in name
+    assert "addressing the person" not in name
+
+
+def test_data_answers_speak_of_the_company_not_the_person():
+    prompt = answer_service.load_prompt("data_answer", "v5")
+    assert "not the person" in prompt.system
+    assert "{{query}}" in prompt.user_template
