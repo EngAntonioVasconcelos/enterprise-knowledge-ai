@@ -13,6 +13,7 @@ message, with {{placeholders}}).
 """
 
 import hashlib
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +22,7 @@ from pathlib import Path
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 SYSTEM_MARK = "=== system ==="
 USER_MARK = "=== user ==="
+PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
 @dataclass(frozen=True)
@@ -30,12 +32,13 @@ class Prompt:
     user_template: str
 
     def render(self, **values: str) -> str:
-        text = self.user_template
-        for key, value in values.items():
-            text = text.replace("{{" + key + "}}", value)
-        if "{{" in text:
+        # One pass over the template: a value is inserted as it is, so a
+        # passage or a question that happens to contain "{{" (a template,
+        # some code) can neither fill a placeholder nor stop the answer.
+        missing = set(PLACEHOLDER.findall(self.user_template)) - values.keys()
+        if missing:
             raise ValueError(f"prompt {self.prompt_id} has an unfilled placeholder")
-        return text
+        return PLACEHOLDER.sub(lambda match: values[match.group(1)], self.user_template)
 
 
 @lru_cache(maxsize=None)

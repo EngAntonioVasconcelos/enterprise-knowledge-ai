@@ -162,7 +162,8 @@ class Oracle:
             "AND i.status <> 'anulada' GROUP BY 1 ORDER BY 2 DESC",
             "pendentes": f"SELECT count(*) AS total FROM {s}.invoices WHERE status = 'pendente';\nLIMIT 50",
             "5 clientes": f"SELECT c.name, sum(s.invoices.amount) AS total FROM {s}.customers AS c "
-            f"JOIN {s}.invoices AS i ON c.id = i.customer_id GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
+            f"JOIN {s}.invoices AS i ON c.id = i.customer_id WHERE i.status <> 'anulada' "
+            "GROUP BY 1 ORDER BY 2 DESC LIMIT 5",
             "particulares": f"SELECT count(*) AS total FROM {s}.customers "
             "WHERE region = 'Algarve' AND segment = 'Particular'",
             "setembro": f"SELECT sum(amount) AS total FROM {s}.invoices WHERE issued_on >= date '2026-09-01' "
@@ -172,7 +173,7 @@ class Oracle:
         }
         self.fixed = (
             f"SELECT c.name, sum(i.amount) AS total FROM {s}.customers AS c JOIN {s}.invoices AS i "
-            "ON c.id = i.customer_id GROUP BY 1 ORDER BY 2 DESC LIMIT 5"
+            "ON c.id = i.customer_id WHERE i.status <> 'anulada' GROUP BY 1 ORDER BY 2 DESC LIMIT 5"
         )
         self.systems = []
 

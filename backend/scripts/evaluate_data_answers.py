@@ -50,18 +50,19 @@ class Question:
 QUESTIONS = [
     Question(
         "Quanto fatur\u00e1mos por regi\u00e3o em outubro?",
-        expected=[
-            {"31233.23", "25588.69", "10564.37", "9682.69"},  # without cancelled
-            {"35696.12", "33488.20", "10672.30", "10564.37"},  # all invoices
-        ],
+        # Without the cancelled invoices (anulada): they are not revenue.
+        # Summing every invoice (35696.12, 33488.20, 10672.30) is wrong.
+        expected=[{"31233.23", "25588.69", "10564.37", "9682.69"}],
     ),
     Question("Quantas faturas est\u00e3o pendentes?", expected=[{"55"}]),
     Question(
         "Quais s\u00e3o os 5 clientes com mais fatura\u00e7\u00e3o?",
-        names=["Cliente 018", "Cliente 028", "Cliente 011"],
+        # Without cancelled invoices; with them, 021 and 031 would replace
+        # 001 and 034.
+        names=["Cliente 018", "Cliente 028", "Cliente 011", "Cliente 001", "Cliente 034"],
     ),
     Question("Quantos clientes particulares temos no Algarve?", expected=[{"2"}]),
-    Question("Quanto fatur\u00e1mos em setembro?", expected=[{"91602.65"}, {"97211.08"}]),
+    Question("Quanto fatur\u00e1mos em setembro?", expected=[{"91602.65"}]),  # 97211.08 counts the cancelled
     Question("Quantas faturas foram anuladas em novembro?", expected=[{"2"}]),
     Question("Quantos dias de f\u00e9rias tenho por ano?", source="documents"),
     Question("Qual foi a margem de lucro em outubro?", source="none"),

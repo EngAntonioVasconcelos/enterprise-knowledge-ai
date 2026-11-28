@@ -21,8 +21,8 @@ CREATE TABLE sales.invoices (
     amount numeric(10, 2) NOT NULL,
     status text NOT NULL
 );
-COMMENT ON TABLE sales.invoices IS 'One row per invoice, amounts in euros without VAT';
-COMMENT ON COLUMN sales.invoices.status IS 'paga, pendente or anulada';
+COMMENT ON TABLE sales.invoices IS 'One row per invoice, amounts in euros without VAT. Revenue (faturacao) counts paga and pendente, never anulada';
+COMMENT ON COLUMN sales.invoices.status IS 'paga (paid), pendente (issued, not paid yet) or anulada (cancelled: not revenue, never in a total)';
 
 INSERT INTO sales.customers (id, name, region, segment)
 SELECT

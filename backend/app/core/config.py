@@ -120,6 +120,11 @@ class Settings(BaseSettings):
     # version becomes the default only after it wins the evaluation
     # (v3 since 20 Nov 2026: 50 of 54 correct, 0 wrong, 0 leaks).
     ANSWER_PROMPT_VERSION: str = "v3"
+    # The data tool's prompts (docs/development/data-gateway.md); v3 and v4
+    # use the meanings written in the catalog and say which rows a total
+    # counted (AL23). Measured with scripts/evaluate_data_answers.py.
+    DATA_QUERY_PROMPT_VERSION: str = "v3"
+    DATA_ANSWER_PROMPT_VERSION: str = "v4"
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
