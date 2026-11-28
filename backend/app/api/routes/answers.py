@@ -19,6 +19,7 @@ from app.services.answer_service import AgentLimits, ToolRecorder, answer_questi
 from app.services.dashboard_service import record_event
 from app.services.data_tool import data_tool_for
 from app.services.history_service import record_answer
+from app.services.question_limits import check_and_count
 
 
 router = APIRouter(
@@ -40,6 +41,8 @@ def answer(
 ):
     """An answer with citations from the documents the caller may open, or
     an honest "I could not find a reliable answer" with the sources."""
+    # Before any model call: a refused question costs nothing.
+    check_and_count(member.user_id)
     result = answer_question(
         db,
         organization_id=organization_id,

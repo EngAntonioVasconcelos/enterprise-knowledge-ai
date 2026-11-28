@@ -94,6 +94,7 @@ export const fr: Messages = {
       invalid: "La question n\u2019est pas valide. \u00c9crivez entre 1 et 500 caract\u00e8res.",
       signedOut: "Votre session a expir\u00e9. Reconnectez-vous pour continuer.",
       network: "Impossible de joindre le serveur. V\u00e9rifiez votre connexion et r\u00e9essayez.",
+      tooMany: "Vous avez pos\u00e9 beaucoup de questions d\u2019affil\u00e9e. Vous pouvez en poser jusqu\u2019\u00e0 20 par heure et 100 par jour ; r\u00e9essayez un peu plus tard.",
       unknown: "Un probl\u00e8me est survenu de notre c\u00f4t\u00e9. R\u00e9essayez dans un instant.",
     },
     tryAgain: "R\u00e9essayer",

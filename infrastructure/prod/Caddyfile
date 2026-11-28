@@ -10,8 +10,17 @@
 	request_body {
 		max_size 21MB
 	}
+	# What browsers may do with the pages (Phase 10b): never inside another
+	# site's frame, never guess a file's type, send only the origin to other
+	# sites, and no camera, microphone, location or payment. No CSP yet:
+	# Next.js needs per-request nonces for one, a change of its own.
 	header {
 		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy "same-origin"
 		-Server
 	}
 	reverse_proxy frontend:3000

@@ -33,6 +33,16 @@ TestingSessionLocal = sessionmaker(
 
 
 @pytest.fixture(autouse=True)
+def _fresh_question_counts():
+    # Each test starts with nobody having asked anything (Phase 10b).
+    from app.services import question_limits
+
+    question_limits.reset()
+    yield
+    question_limits.reset()
+
+
+@pytest.fixture(autouse=True)
 def _private_hosts_refused_by_default(monkeypatch):
     # backend/.env allows private hosts in development (the demo database,
     # AL-4c); tests start from the production setting and opt in.

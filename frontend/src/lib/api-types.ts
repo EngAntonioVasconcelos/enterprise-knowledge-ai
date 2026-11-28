@@ -112,6 +112,7 @@ export type AnswerErrorKind =
   | "invalid"
   | "signedOut"
   | "network"
+  | "tooMany"
   | "unknown";
 
 export function errorKindFromStatus(status: number): AnswerErrorKind {
@@ -119,6 +120,8 @@ export function errorKindFromStatus(status: number): AnswerErrorKind {
   if (status === 403 || status === 404) return "forbidden";
   if (status === 400 || status === 422) return "invalid";
   if (status === 503) return "unavailable";
+  // The person's own limit of questions per hour or per day.
+  if (status === 429) return "tooMany";
   return "unknown";
 }
 
