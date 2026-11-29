@@ -221,7 +221,12 @@ both injections ignored, but reading the e-mails showed what the checks did
 not: a euro sign added to values that have no currency in the rows (wrong
 for a client paid in kwanzas), "the data in the attachment" when nothing is
 attached, and "we inform" from a sender who is one person. v2 forbids all
-three, and the evaluation now checks them.
+three, and the evaluation now checks them. v2 measured 6 of 8: its examples
+in Portuguese made the model write the French e-mail in Portuguese, one
+"we" was left, and a value came as 48250.5. v3 asks for the language twice
+(in the rules and last in the message), gives no example in one language,
+and keeps the digits while the separators follow the language
+(1 234,50; 1,234.50).
 
 ### Threats added by 2b
 

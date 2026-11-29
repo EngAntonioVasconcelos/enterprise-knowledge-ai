@@ -40,9 +40,11 @@ from app.services.prompts import load_prompt
 
 
 PROMPT_NAME = "email_compose"
-# v2 (29 Nov 2026): no added currency or unit, no attachment, the first
-# person singular; measured with scripts/evaluate_email_compose.py.
-PROMPT_VERSION = "v2"
+# v3 (29 Nov 2026): no added currency or unit, no attachment, the first
+# person singular, numbers as the language writes them, the language asked
+# twice (v2 wrote a French e-mail in Portuguese); measured with
+# scripts/evaluate_email_compose.py.
+PROMPT_VERSION = "v3"
 TONES = ("formal", "neutral", "friendly")
 MAX_OBJECTIVE_CHARS = 500
 MAX_TOKENS = 700
@@ -412,6 +414,7 @@ def compose(
         "{{sender}}", sender_name or "-"
     )
     user = prompt.render(
+        language=LANGUAGE_NAMES[language],
         objective=_clean(objective) or "-",
         recipients=", ".join(names) or "-",
         question=_clean(arguments.get("question", "")),
