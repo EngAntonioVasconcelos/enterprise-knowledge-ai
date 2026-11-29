@@ -96,18 +96,52 @@ export type Answer = {
   data?: AnswerData | null;
   /** An action offered under a checked answer (ADR-009): it runs only if the person confirms. */
   action?: ActionProposal | null;
-  /** E-mailing the checked answer to the person themselves (Phase 2c). */
+  /** E-mailing the checked answer, first to the person themselves (Phases 2c, 2d). */
   email_action?: ActionProposal | null;
 };
 
 export type ActionProposal = {
   id: string;
-  kind: "save_report" | "email_me";
+  kind: "save_report" | "email_me" | "send_email";
   /** What will happen, in the language of the answer. */
   preview: string;
   expires_at: string;
-  /** For an e-mail: the editable draft; the recipient is the person's own address. */
-  draft?: { recipient: string; subject: string; body: string } | null;
+  /** For an e-mail: the editable draft, first to the person's own address. */
+  draft?: EmailDraft | null;
+};
+
+export type EmailDraft = {
+  recipient: string;
+  recipients?: string[];
+  subject: string;
+  body: string;
+  /** The platform may send it; otherwise only the person's own e-mail program. */
+  can_send?: boolean;
+  /** Other recipients and a rewrite by the agent (Phase 2d). */
+  can_compose?: boolean;
+};
+
+export type EmailRecipient = {
+  address: string;
+  name?: string | null;
+  kind: "self" | "member" | "external";
+  /** Sources of the e-mail this colleague may not open. */
+  missing_sources: number;
+  data_allowed: boolean;
+  /** Why the platform would not send to it; null: it may. */
+  blocked: "no_access" | "domain_not_allowed" | "viewer" | null;
+};
+
+/** A draft and what the platform found before it is sent (Phase 2d). */
+export type EmailReview = {
+  recipients: EmailRecipient[];
+  subject: string;
+  body: string;
+  /** Numbers found nowhere in the answer, its sources, rows or the objective. */
+  unsupported_numbers: string[];
+  needs_external_ok: boolean;
+  can_send: boolean;
+  prompt_id?: string | null;
 };
 
 export type ActionStatus = "proposed" | "confirmed" | "done" | "failed" | "cancelled" | "expired";
