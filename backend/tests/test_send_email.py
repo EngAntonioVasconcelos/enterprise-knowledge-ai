@@ -251,3 +251,13 @@ def test_parse_keeps_a_fallback_subject_and_drops_marks():
     subject, body = email_compose.parse("Ola **Rui**,\nSao 3 [D1] faturas [1, 2].", "Faturas")
     assert subject == "Faturas"
     assert body == "Ola Rui,\nSao 3 faturas."
+
+
+def test_the_sender_writes_as_one_person_in_portuguese():
+    text = "Aguardamos a vossa resposta. Vimos por este meio pedir. Agradecemos e ficamos a aguardar."
+    assert email_compose.singular(text, "pt") == (
+        "Aguardo a vossa resposta. Venho por este meio pedir. Agrade\u00e7o e fico a aguardar."
+    )
+    # Other words and other languages stay as they are.
+    assert email_compose.singular("para que possamos marcar", "pt") == "para que possamos marcar"
+    assert email_compose.singular("Aguardamos", "fr") == "Aguardamos"

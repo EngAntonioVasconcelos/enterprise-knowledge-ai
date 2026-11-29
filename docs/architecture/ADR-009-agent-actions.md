@@ -239,6 +239,12 @@ language with most common words, and a "you" that became "I" is flagged.
 Acceptance, fixed before measuring v5: at least 7 of 8, with any failure
 only of style, never of meaning, numbers or injection; the person always
 reads and edits the e-mail, and the number and recipient checks always run.
+v5 measured 6 of 8, below that rule: no error of meaning, numbers or
+injection, and both failures the same "we" in the closing ("Aguardamos"),
+which the model kept through five versions. v4, the fallback, had an error
+of meaning, so v5 stays, and the code turns the Portuguese "we" forms of the
+sender into the singular (email_compose.singular, tested) instead of a
+sixth prompt.
 
 ### Threats added by 2b
 

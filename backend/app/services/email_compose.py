@@ -374,6 +374,44 @@ def parse(completion: str, fallback_subject: str) -> tuple[str, str]:
     return subject or fallback_subject[:MAX_SUBJECT_CHARS], body[:MAX_BODY_CHARS]
 
 
+# The model, asked for the first person singular, still closes with "we" in
+# Portuguese (five prompt versions measured): the sender is one person, so
+# these forms become the singular, keeping the capital letter.
+SINGULAR_PT = {
+    "vimos por este meio": "venho por este meio",
+    "estamos dispon\u00edveis": "estou dispon\u00edvel",
+    "estamos \u00e0 disposi\u00e7\u00e3o": "estou \u00e0 disposi\u00e7\u00e3o",
+    "ficamos a aguardar": "fico a aguardar",
+    "ficamos \u00e0 espera": "fico \u00e0 espera",
+    "aguardamos": "aguardo",
+    "agradecemos": "agrade\u00e7o",
+    "ficamos": "fico",
+    "informamos": "informo",
+    "solicitamos": "solicito",
+    "enviamos": "envio",
+    "propomos": "proponho",
+    "pedimos": "pe\u00e7o",
+    "gostar\u00edamos": "gostaria",
+}
+_SINGULAR = re.compile(
+    r"\b(" + "|".join(sorted(map(re.escape, SINGULAR_PT), key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def singular(body: str, language: str) -> str:
+    """The sender's "we" as "I", in Portuguese."""
+    if language != "pt":
+        return body
+
+    def one(match: re.Match) -> str:
+        found = match.group(0)
+        said = SINGULAR_PT[found.lower()]
+        return said[0].upper() + said[1:] if found[0].isupper() else said
+
+    return _SINGULAR.sub(one, body)
+
+
 def sources_footer(arguments: dict, language: str) -> str:
     """The titles of the cited sources, for colleagues who may open them."""
     titles = []
@@ -428,6 +466,7 @@ def compose(
     except LLMUnavailableError as error:
         raise UnavailableError(str(error)) from None
     subject, body = parse(completion.text, arguments.get("title", ""))
+    body = singular(body, language)
     if not body:
         raise UnavailableError("the language model wrote no e-mail; try again")
     if recipients and all(r.kind in ("self", "member") for r in recipients):
