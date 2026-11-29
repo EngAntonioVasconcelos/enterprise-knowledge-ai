@@ -1,5 +1,6 @@
-"""The outbox accepts an agent e-mail only for a confirmed email_me action
-of the caller, to the caller's own address, once (migration a8c3e5f7b9d1)."""
+"""The outbox accepts an agent e-mail only for a confirmed e-mail action of
+the caller, to an address it keeps, once (migrations a8c3e5f7b9d1 and
+b6d4f8a2c5e7). send_email to colleagues is in test_send_email_rls."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -55,7 +56,7 @@ def _row(world, action_id, recipient):
 def test_send_reaches_the_outbox_for_the_persons_own_address(perm_db, world):
     db = perm_db
     action = _propose(db, world, world.ana)
-    assert action.arguments["recipient"] == f"ana@{world.domain}"
+    assert action.arguments["recipients"] == [f"ana@{world.domain}"]
     _as_runtime(db, world.ana)
     done = action_service.confirm(
         db,
@@ -83,7 +84,10 @@ def test_the_outbox_refuses_other_addresses_and_unconfirmed_or_foreign_actions(p
     # Not confirmed yet.
     _refused(db, _row(world, mine, f"ana@{world.domain}"), "row-level security")
     db.execute(
-        text("UPDATE agent_actions SET status = 'confirmed', decided_at = now() WHERE id = :id"),
+        text(
+            "UPDATE agent_actions SET status = 'confirmed', decided_at = now(), "
+            "arguments = arguments || '{\"via\": \"eka\"}'::jsonb WHERE id = :id"
+        ),
         {"id": mine},
     )
     # To someone else's address, even with a confirmed action.

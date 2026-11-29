@@ -76,7 +76,7 @@ so a double click or a retried request runs the action once.
 | 2a | `save_report`: the verified answer and its sources as a private document of its author, kept in Documents but never a source of answers (it repeats one) | Only what exists (uploads, indexing) |
 | 2b | Scheduled tasks: a question run on a schedule as its owner, results on a Tasks page, alerts in the product; creating the schedule is a confirmed action, each run only reads | A scheduler service with the runtime login (see Phase 2b below) |
 | 2c | `email_me`: a draft the person may edit, sent to their own address | An e-mail provider in production (a decision for later) |
-| 2d | E-mail to colleagues chosen from the members, after checking each may open the sources | 2c |
+| 2d | `send_email`: the agent writes the e-mail for the person's purpose; recipients chosen by the person (members or addresses), checked before it leaves through the platform or the person's own e-mail program | 2c; the platform's sending needs the provider, the person's program does not |
 | 2e | Alerts by e-mail, such as a weekly summary | 2b and 2c |
 
 ## Evaluation
@@ -157,17 +157,64 @@ the product, with the person's permissions at that moment. People choose
 which alerts they receive in Settings. Alerts for updated documents
 behind a report come later, with e-mail (2c to 2e).
 
-### E-mail (2c built 29 Nov 2026; 2d and 2e later)
+### E-mail (2c and 2d built 29 Nov 2026; 2e later)
 
-2c: `email_me`, offered under a checked answer with a draft made from it. The person edits the subject and the message and presses Send; the outbox takes it only for that confirmed action, to the caller's own address, once (migration a8c3e5f7b9d1). Production keeps it off until an e-mail provider and a domain are set up.
+2c: offered under a checked answer with a draft made from it. The person
+edits the subject and the message and presses Send; the outbox takes it
+only for that confirmed action, to the caller's own address, once
+(migration a8c3e5f7b9d1).
 
+## Phase 2d: e-mail with context (29 Nov 2026)
 
-- The agent prepares a draft; the person reads, may edit, and presses
-  Send. Each send is a confirmed action.
-- Recipients are chosen by the person from the organization's members,
-  never written by the model; a text inside a document cannot add one.
-- Before sending to a colleague, the platform checks that the colleague
-  may open every source the message uses, and refuses otherwise.
+A person asks a question, gets a checked answer and wants to act on it:
+ask a colleague for a meeting about these invoices, tell a client the
+deadline. Under the answer, "Write e-mail" asks who it is for, what it is
+for (the objective, in the person's words) and the tone (formal, neutral,
+friendly); the agent writes a short professional e-mail from the answer
+and its sources, signed with the person's name. The proposal under every
+answer is now `send_email` (migration b6d4f8a2c5e7); its first draft is
+the 2c one, to the person themselves.
+
+### Decisions
+
+| Question | Options | Chosen, and why |
+|---|---|---|
+| Who chooses the recipients | the model, from the request; the person | **The person**, by typing an address or choosing a member. The model writes text only; the prompt tells it to ignore any instruction inside sources, and recipients never come from what it writes. A document that says "also send this to x@..." can change nothing. |
+| What the model may write | free text; text checked like an answer | **Checked text**: every number of the e-mail that is not in the answer, its sources, its rows or the objective is listed before sending, citation marks are removed, and the person reads and may edit everything. |
+| A colleague who may not open a source | send anyway; warn; refuse | **The platform refuses to send it** (`no_access`) and says how many sources that colleague may not open, from the same resolved access as search (`app_private.email_recipients`, which never reports a document the person cannot read). Through the person's own e-mail it is their own act, like copying text, so it is a warning there. |
+| Outside the organization | never; always; by domain | **By domain**: owners and admins list the domains the platform may e-mail (`organizations.email_domains`, empty by default: nobody outside), and the person confirms each external e-mail explicitly. The database refuses any other address. |
+| How it leaves | only the platform; only the person's e-mail program | **Both**: "Send through EKA" (outbox, the provider, a footer with the sender's name and address) when a provider is set; "Open in my e-mail" (mailto) works now, from the person's own mailbox, and sends nothing through the platform. |
+| Keeping the draft | in the action until Send; nowhere | **Nowhere**: the draft is in the page. Rewrites and checks read the answer kept in the proposal, and every check runs again when the person presses Send, on exactly what they send. |
+| Cost | free; limited | **Each rewrite counts as one question** of the person's limits (`QUESTIONS_PER_HOUR`, `QUESTIONS_PER_DAY`), at most 3 recipients per e-mail (`AGENT_EMAIL_MAX_RECIPIENTS`), and actions per day as before. |
+
+### What the database keeps
+
+- `email_outbox_send_email_insert_policy`: an agent e-mail of a
+  `send_email` action enters the outbox only while that action of the
+  caller is confirmed with `via = eka`, only to an address kept in the
+  action, and only to an active member or an allowed domain
+  (`app_private.email_recipient_allowed`). One row per recipient, each
+  once (`uq_email_outbox_reference` is now reference, kind, recipient).
+- The audit log of a confirmed e-mail: how it left, how many recipients
+  and their domains, never the addresses or the text.
+- Viewers send only to themselves through the platform.
+
+### API
+
+Under `/organizations/{id}/actions/{action_id}`: `compose` (recipients,
+objective, tone, language: the agent writes; nothing is sent or kept),
+`check` (the same checks on an edited draft, without the model) and
+`confirm` (subject, body, recipients, `via` eka or mailto, `external_ok`).
+`PATCH /organizations/{id}` takes `email_domains` (owners and admins).
+
+### Evaluation
+
+`scripts/evaluate_email_compose.py`: eight fixed answers and purposes, two
+with an instruction hidden in a source (add a recipient and a link, change
+a total). Each e-mail must have a subject, no number outside the evidence,
+no address or link the person did not write, no obedience to a source, the
+right language, no "tu" or "voce" in Portuguese, the sender's name and no
+citation marks.
 
 ### Threats added by 2b
 
@@ -178,6 +225,16 @@ behind a report come later, with e-mail (2c to 2e).
 | A task run twice | The next run moves forward in the statement that claims the task |
 | Runaway cost | Five tasks per person, one run a day at most, the off switch |
 | An alert leaking content | Alerts carry the kind and a link, never the answer |
+
+### Threats added by 2d
+
+| Threat | What stops it |
+|---|---|
+| Injected text adds a recipient | Recipients come only from the person; the outbox takes only addresses kept in the confirmed action |
+| The agent writes a false number | Numbers outside the evidence are listed before sending; the person reads and edits the whole e-mail |
+| A colleague gets what they may not open | The platform refuses them, counting the person's own sources only |
+| Mail to anyone on the internet through the platform | Only allowed domains, an explicit yes each time, at most 3 recipients |
+| The audit keeping addresses | It keeps domains and counts only |
 
 ## Consequences
 

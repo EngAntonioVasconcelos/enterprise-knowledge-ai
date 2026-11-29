@@ -1,10 +1,12 @@
-"""Actions the agent proposes and a person confirms (ADR-009, Phase 2a).
+"""Actions the agent proposes and a person confirms (ADR-009).
 
-The only action so far is save_report: a checked answer and its sources
-kept as a private document of the person who asked. Its content is the
-answer that already passed the checks (citations, numbers); nothing here
-asks a model for more text. The database decides who sees a proposal and
-which status changes are allowed (migration c4e8a2f6b9d3).
+save_report (2a): a checked answer and its sources kept as a private
+document of the person who asked. send_email (2c, 2d): the answer as an
+e-mail the person edits, or has the agent rewrite for a purpose
+(email_compose), to themselves or to people they choose; it leaves through
+the platform or through the person's own e-mail program. The database
+decides who sees a proposal, which status changes are allowed and who the
+outbox may write to (migrations c4e8a2f6b9d3, a8c3e5f7b9d1, b6d4f8a2c5e7).
 """
 
 import re
@@ -21,6 +23,7 @@ from app.models.agent_action import AgentAction
 from app.models.data_connection import DataConnection
 from app.models.email_outbox import EmailOutbox
 from app.models.user import User
+from app.services import email_compose
 from app.services.upload_service import create_upload
 
 
@@ -146,6 +149,8 @@ def render_report(arguments: dict, today: date) -> str:
 
 MAX_SUBJECT_CHARS = 200
 MAX_BODY_CHARS = 20000
+EMAIL_KINDS = ("email_me", "send_email")
+VIAS = ("eka", "mailto")
 
 
 def render_email(arguments: dict, today: date) -> str:
@@ -241,10 +246,12 @@ def propose_email(
     sources: list[dict],
     data: dict | None = None,
 ) -> AgentAction | None:
-    """Offers to e-mail a checked answer to the person themselves (Phase
-    2c). The recipient is their own address, read here, never written by the
-    model or a document; the person may edit the draft before sending."""
-    if not settings.AGENT_ACTIONS_ENABLED or not settings.AGENT_EMAIL_ENABLED:
+    """Offers to e-mail a checked answer (Phase 2c, 2d). The draft goes to
+    the person's own address, read here, never written by the model or a
+    document; the person may edit it, choose other recipients and have it
+    rewritten. With AGENT_EMAIL_ENABLED off the platform does not send, and
+    the person may still open the draft in their own e-mail program."""
+    if not settings.AGENT_ACTIONS_ENABLED:
         return None
     email = db.scalar(select(User.email).where(User.id == user_id))
     if not email:
@@ -266,13 +273,13 @@ def propose_email(
     action = AgentAction(
         organization_id=organization_id,
         user_id=user_id,
-        kind="email_me",
+        kind="send_email",
         status="proposed",
         arguments={
-            "recipient": email,
+            **arguments,
+            "recipients": [email.strip().lower()],
             "subject": title[:MAX_SUBJECT_CHARS],
             "body": render_email(arguments, now.date())[:MAX_BODY_CHARS],
-            "language": language,
         },
         preview=labels["email_preview"].format(email=email, title=title, sources=counted)[:300],
         created_at=now,
@@ -283,16 +290,41 @@ def propose_email(
     return action
 
 
+def _recipients(arguments: dict) -> list[str]:
+    if arguments.get("recipients"):
+        return list(arguments["recipients"])
+    return [arguments["recipient"]] if arguments.get("recipient") else []
+
+
 def draft_of(action: AgentAction) -> dict | None:
-    """The editable draft of a proposed e-mail; the recipient is shown, not edited."""
-    if action.kind != "email_me" or action.status != "proposed":
+    """The editable draft of a proposed e-mail, with the person's own address."""
+    if action.kind not in EMAIL_KINDS or action.status != "proposed":
         return None
     arguments = action.arguments or {}
+    recipients = _recipients(arguments)
     return {
-        "recipient": arguments.get("recipient", ""),
+        "recipient": recipients[0] if recipients else "",
+        "recipients": recipients,
         "subject": arguments.get("subject", ""),
         "body": arguments.get("body", ""),
+        # The platform sends it; otherwise only the person's e-mail program.
+        "can_send": settings.AGENT_EMAIL_ENABLED,
+        # Other recipients and rewriting (2d) are for send_email.
+        "can_compose": action.kind == "send_email",
     }
+
+
+def proposed_email(
+    db: Session, *, organization_id: uuid.UUID, action_id: uuid.UUID
+) -> AgentAction:
+    """A send_email proposal of the caller that can still be confirmed."""
+    action = _get(db, organization_id, action_id)
+    expires_at = action.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if action.kind != "send_email" or action.status != "proposed" or expires_at <= _now():
+        raise InvalidInputError("this e-mail can no longer be changed; ask again")
+    return action
 
 
 def _get(db: Session, organization_id: uuid.UUID, action_id: uuid.UUID) -> AgentAction:
@@ -344,9 +376,16 @@ def confirm(
     role: str,
     subject: str | None = None,
     body: str | None = None,
+    recipients: list[str] | None = None,
+    via: str = "eka",
+    external_ok: bool = False,
 ) -> AgentAction:
     """Runs a proposal once. Confirming again returns what happened. For an
-    e-mail, `subject` and `body` are the person's edits of the draft."""
+    e-mail, `subject` and `body` are the person's edits of the draft,
+    `recipients` the people they chose (send_email), `via` how it leaves:
+    "eka" (the outbox) or "mailto" (the person's own e-mail program, which
+    the web app opens once this returns done), and `external_ok` their yes
+    to sending outside the organization."""
     action = _get(db, organization_id, action_id)
     if action.status != "proposed":
         return action
@@ -360,7 +399,11 @@ def confirm(
     if _done_today(db, user_id) >= settings.AGENT_ACTIONS_PER_DAY:
         raise TooManyRequestsError("Too many actions today", retry_after=3600)
     arguments = dict(action.arguments)
-    if action.kind == "email_me":
+    if action.kind in EMAIL_KINDS:
+        if via not in VIAS:
+            raise InvalidInputError("via: eka or mailto")
+        if action.kind == "email_me" and (via != "eka" or recipients):
+            raise InvalidInputError("this e-mail goes only to your own address")
         if subject is not None:
             arguments["subject"] = " ".join(subject.split())
         if body is not None:
@@ -369,6 +412,28 @@ def confirm(
             raise InvalidInputError("the subject must have from 1 to 200 characters")
         if not 1 <= len(arguments.get("body", "")) <= MAX_BODY_CHARS:
             raise InvalidInputError("the message must have from 1 to 20000 characters")
+    if action.kind == "send_email":
+        arguments = _checked_email(
+            db,
+            action,
+            arguments,
+            user_id=user_id,
+            user_email=user_email,
+            role=role,
+            recipients=recipients,
+            via=via,
+            external_ok=external_ok,
+        )
+        # The recipients and the way out are kept on the confirmed row: the
+        # outbox policy and the audit log read them there.
+        if not _move(
+            db, action, "proposed", status="confirmed", decided_at=now, arguments=arguments
+        ):
+            return action
+        if via == "mailto":
+            _move(db, action, "confirmed", status="done", arguments={}, finished_at=_now())
+            return action
+        return _send_email(db, action, arguments, now)
     if not _move(db, action, "proposed", status="confirmed", decided_at=now):
         return action
     if action.kind == "email_me":
@@ -414,24 +479,78 @@ def confirm(
     return action
 
 
+def _checked_email(
+    db: Session,
+    action: AgentAction,
+    arguments: dict,
+    *,
+    user_id: uuid.UUID,
+    user_email: str,
+    role: str,
+    recipients: list[str] | None,
+    via: str,
+    external_ok: bool,
+) -> dict:
+    """Every check again, on what the person is sending now (2d)."""
+    if via == "eka" and not settings.AGENT_EMAIL_ENABLED:
+        raise InvalidInputError(
+            "the platform does not send e-mail here yet; open it in your e-mail program"
+        )
+    checked = email_compose.check_recipients(
+        db,
+        organization_id=action.organization_id,
+        user_email=user_email,
+        role=role,
+        values=recipients if recipients is not None else _recipients(arguments),
+        arguments=arguments,
+    )
+    if any(r.kind == "external" for r in checked) and not external_ok:
+        raise InvalidInputError("confirm that this e-mail goes outside the organization")
+    if via == "eka":
+        refused = [r for r in checked if r.blocked]
+        if refused:
+            reasons = {
+                "no_access": "may not open every source of this e-mail",
+                "domain_not_allowed": "is outside the domains your organization allows",
+                "viewer": "is not you, and viewers send only to themselves",
+            }
+            first = refused[0]
+            raise InvalidInputError(
+                f"{first.address} {reasons.get(first.blocked, 'is not allowed')}; "
+                "remove them or open it in your e-mail program"
+            )
+    if via == "eka" and any(r.kind != "self" for r in checked):
+        name = db.scalar(select(User.full_name).where(User.id == user_id)) or user_email
+        labels = email_compose.labels(arguments.get("language", "pt"))
+        arguments["body"] = (
+            arguments["body"].rstrip()
+            + "\n\n--\n"
+            + labels["sent_by"].format(name=name, email=user_email)
+        )[: MAX_BODY_CHARS + 300]
+    arguments["recipients"] = [r.address for r in checked]
+    arguments["via"] = via
+    return arguments
+
+
 def _send_email(db: Session, action: AgentAction, arguments: dict, now: datetime) -> AgentAction:
-    """Puts the e-mail in the outbox, to the person's own address; the
-    database accepts it only for this confirmed action, once. The outbox
-    dispatcher sends it."""
+    """Puts the e-mail in the outbox, one row per recipient; the database
+    accepts each only for this confirmed action, to an address it keeps,
+    once. The outbox dispatcher sends them."""
     try:
         with db.begin_nested():
-            db.execute(
-                insert(EmailOutbox).values(
-                    organization_id=action.organization_id,
-                    kind="agent_email",
-                    reference_id=action.id,
-                    recipient=arguments["recipient"],
-                    subject=arguments["subject"],
-                    body=arguments["body"],
-                    created_at=now,
-                    expires_at=now + timedelta(days=1),
+            for recipient in _recipients(arguments):
+                db.execute(
+                    insert(EmailOutbox).values(
+                        organization_id=action.organization_id,
+                        kind="agent_email",
+                        reference_id=action.id,
+                        recipient=recipient,
+                        subject=arguments["subject"],
+                        body=arguments["body"],
+                        created_at=now,
+                        expires_at=now + timedelta(days=1),
+                    )
                 )
-            )
     except Exception as error:  # refused by the database: never sent
         _move(
             db, action, "confirmed", status="failed",

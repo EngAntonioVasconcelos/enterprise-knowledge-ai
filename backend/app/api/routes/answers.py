@@ -138,9 +138,19 @@ def _offer_report(
 def _evidence(response: AnswerResponse) -> tuple[list[dict], dict | None]:
     data = response.data.model_dump(mode="json") if response.data else None
     if data:
-        data = {key: data[key] for key in ("connection_name", "sql", "columns", "rows", "truncated")}
+        data = {
+            key: data[key]
+            for key in ("connection_id", "connection_name", "sql", "columns", "rows", "truncated")
+        }
+    # The document ids let an e-mail check who else may open them (2d).
     sources = [
-        {"number": s.number, "title": s.title, "heading": s.heading, "snippet": s.snippet}
+        {
+            "number": s.number,
+            "document_id": str(s.document_id),
+            "title": s.title,
+            "heading": s.heading,
+            "snippet": s.snippet,
+        }
         for s in response.sources
         if s.cited
     ]
@@ -150,8 +160,8 @@ def _evidence(response: AnswerResponse) -> tuple[list[dict], dict | None]:
 def _offer_email(
     db: Session, member: OrganizationMembership, response: AnswerResponse
 ) -> ActionProposalResponse | None:
-    """Offers to e-mail a checked answer to the person themselves (Phase
-    2c). A failure here never costs the person their answer."""
+    """Offers to e-mail a checked answer, first to the person themselves
+    (Phase 2c, 2d). A failure here never costs the person their answer."""
     if response.abstained or not response.verified:
         return None
     sources, data = _evidence(response)
