@@ -2,7 +2,7 @@ import { type ReactNode, Suspense } from "react";
 
 import { BrandMark } from "@/components/BrandMark";
 import { AccountMenu } from "@/components/shell/AccountMenu";
-import { type AlertLoaders, AlertsBell } from "@/components/shell/AlertsBell";
+import { AlertsBell } from "@/components/shell/AlertsBell";
 import { AppNav } from "@/components/shell/AppNav";
 import { CommandPalette, CommandTrigger } from "@/components/shell/CommandPalette";
 import { OrganizationSwitch } from "@/components/shell/OrganizationSwitch";
@@ -23,7 +23,6 @@ export function AppFrame({
   organizations,
   managed,
   account,
-  alerts,
   children,
 }: {
   t: Messages;
@@ -31,8 +30,6 @@ export function AppFrame({
   /** Organizations where the person is an owner or an admin. */
   managed: string[];
   account: Account;
-  /** The person's alerts (ADR-009, Phase 2b), loaded by server actions. */
-  alerts?: AlertLoaders;
   children: ReactNode;
 }) {
   return (
@@ -66,9 +63,9 @@ export function AppFrame({
             </div>
           ) : null}
           <div className="flex-1" />
-          {alerts ? (
+          {organizations.length ? (
             <Suspense>
-              <AlertsBell fallback={organizations[0]?.id ?? null} loaders={alerts} />
+              <AlertsBell fallback={organizations[0]?.id ?? null} />
             </Suspense>
           ) : null}
           <CommandTrigger />
@@ -102,9 +99,9 @@ export function AppFrame({
                 </Suspense>
               ) : null}
             </div>
-            {alerts ? (
+            {organizations.length ? (
               <Suspense>
-                <AlertsBell fallback={organizations[0]?.id ?? null} loaders={alerts} />
+                <AlertsBell fallback={organizations[0]?.id ?? null} />
               </Suspense>
             ) : null}
             <CommandTrigger compact />

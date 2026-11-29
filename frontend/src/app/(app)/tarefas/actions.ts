@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { Alert, Task, TaskFrequency, TaskRun } from "@/lib/api-types";
+import type { Task, TaskFrequency, TaskRun } from "@/lib/api-types";
 import { backendFetch } from "@/lib/backend";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -104,16 +104,4 @@ export async function loadRuns(organizationId: string, taskId: string): Promise<
   if (!UUID.test(organizationId) || !UUID.test(taskId)) return null;
   const response = await call(`/organizations/${organizationId}/tasks/${taskId}/runs`);
   return response?.ok ? ((await response.json()) as TaskRun[]) : null;
-}
-
-/** The person's alerts and how many are unread; null if unavailable. */
-export async function loadAlerts(organizationId: string): Promise<{ alerts: Alert[]; unread: number } | null> {
-  if (!UUID.test(organizationId)) return null;
-  const response = await call(`/organizations/${organizationId}/alerts/`);
-  return response?.ok ? ((await response.json()) as { alerts: Alert[]; unread: number }) : null;
-}
-
-export async function markAlertsRead(organizationId: string): Promise<void> {
-  if (!UUID.test(organizationId)) return;
-  await call(`/organizations/${organizationId}/alerts/read`, { method: "POST" });
 }

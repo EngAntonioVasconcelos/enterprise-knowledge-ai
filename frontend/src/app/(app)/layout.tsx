@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { loadAlerts, markAlertsRead } from "@/app/(app)/tarefas/actions";
 import { AppFrame } from "@/components/shell/AppFrame";
 import { getMessages } from "@/i18n/server";
 import { auth0 } from "@/lib/auth0";
@@ -16,7 +15,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       organizations={organizations}
       managed={organizations.filter((o) => managesPeople(o.role)).map((o) => o.id)}
       account={{ name: session?.user.name, email: session?.user.email ?? "", picture: session?.user.picture }}
-      alerts={{ load: loadAlerts, markRead: markAlertsRead }}
     >
       {children}
     </AppFrame>
