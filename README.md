@@ -1,102 +1,177 @@
 # Enterprise Knowledge AI
 
-A multi-tenant assistant that answers questions from a company's documents and databases, and shows the exact passage or the exact rows each answer comes from. When the sources do not answer, it says so instead of guessing.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![Mistral](https://img.shields.io/badge/LLM-Mistral%20(EU)-FA520F)
+![Docker](https://img.shields.io/badge/Docker%20Compose-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-860%20backend%20%C2%B7%20184%20frontend-0b5f58)
 
-Built end to end by Ant&oacute;nio Vasconcelos (AI Engineer): retrieval, answer generation, evaluation, data access, security and production deployment.
+A multi-tenant assistant that answers questions from a company's **documents and databases**, shows the **exact passage or rows** behind every answer, says **"I don't know"** instead of guessing, and **acts only with the person's approval**: it saves reports, schedules questions and writes e-mails with context.
 
-## What it does
+Built end to end by **Ant&oacute;nio Vasconcelos**, AI Engineer and Software Engineer: retrieval, generation, evaluation, agents, data access, security, web app and production.
 
-- **Answers with citations.** Answers cite the passages they come from, and each passage opens next to the answer.
-- **Refuses when it should.** If the documents a person may read do not hold the answer, the assistant says it does not know.
-- **Respects permissions.** Each person only finds what they may open, including Google Drive files, which keep their Drive permissions.
-- **Answers from databases.** Questions about numbers become a read-only SQL query on a connected PostgreSQL database; the answer shows the query and the rows read.
-- **Shows the gaps.** Administrators see which questions went unanswered, so they know which documents are missing, without seeing who asked.
-- **Works in Portuguese, English and French**, including a question in one language about a document in another.
-- **Acts, with your approval.** It offers to keep a checked answer as a private report, or to ask the same question again every day or every week; nothing happens until you confirm, and a bell tells you when a scheduled run is ready.
+| 0.91 | 0 | 9/9 | 8/8 | ~1.8 s |
+|:---:|:---:|:---:|:---:|:---:|
+| Recall@5 (hybrid + reranker, 400 distractors) | permission leaks in every evaluation | database questions, 0 wrong | agent e-mails, 2 prompt injections ignored | per answer in production |
 
-## AI engineering
+---
 
-| Stage | How it works |
+## What a person can do
+
+| | |
 |---|---|
-| Ingestion | PDF, Word and text files are parsed, split into passages and versioned; spreadsheets are loaded as tables; Google Drive is synced incrementally by a background worker |
-| Embeddings | `intfloat/multilingual-e5-base`, run locally (fastembed), stored in PostgreSQL with pgvector |
-| Retrieval | Hybrid search: PostgreSQL full text and vector search, merged by a weighted fusion that counts exact codes double and moves near-duplicate passages down |
-| Reranking | `BAAI/bge-reranker-v2-m3` (INT8 cross-encoder), local, on the first candidates |
-| Generation | An OpenAI-compatible client; production uses Mistral (`mistral-small-latest`, EU, no training on data), local development uses Ollama |
-| Grounding | A second check asks whether the answer actually gives what was asked; prompts are versioned files chosen by setting, so a change can be measured and rolled back |
-| Text-to-SQL | The model writes one query from the database catalog and its comments; it runs read-only, with row and time limits, through an internal gateway that alone holds the credentials |
+| **Ask in plain language** | In Portuguese, English or French, even about a document written in another language |
+| **Check every answer** | Each sentence cites its source; the passage or the database rows open next to the answer |
+| **Trust the refusals** | If the sources a person may read do not answer, the assistant says so |
+| **See only what they may open** | Google Drive files keep their Drive permissions; nobody finds what they cannot open |
+| **Ask the database** | "Quantas faturas est&atilde;o pendentes por regi&atilde;o?" becomes a read-only SQL query, shown with its rows |
+| **Let the agent act, after a click** | Save a checked answer as a private report, repeat a question every week, or have the agent write an e-mail for a purpose ("set up a meeting on Thursday about these figures") |
+| **Find the gaps** | Admins see which questions went unanswered, without seeing who asked |
 
-## An agent that acts, with a person in charge
+---
 
-Answering is reading; acting changes something, and the model reads text other people wrote, which may carry instructions. So the agent only proposes and the person decides ([ADR-009](docs/architecture/ADR-009-agent-actions.md)).
+## AI Engineering
 
-| Rule | How it is enforced |
-|---|---|
-| A closed list of actions, with arguments checked by code | Only `save_report` today; anything else the model writes is dropped |
-| Nothing runs without the person's click | A proposal holds a preview of exactly what will happen; only its author sees and confirms it (row-level security) |
-| Each action runs once | The database allows one change from proposed to confirmed, before the proposal expires |
-| A report never becomes a source | Saved reports stay private to their author and search leaves them out, so answers cite the original documents |
-| Scheduled questions run as their owner | A separate scheduler acts only as the owner of a task the database hands out, one at a time, and stops tasks of people who left |
-| Alerts never carry content | They say what happened and link to it; the answer opens with the person's permissions at that moment |
-
-Tested against a model that obeys injected instructions, and with database tests that try to confirm, run twice or act for someone else ([threat model](docs/architecture/agent-threat-model.md)).
-
-## Evaluation
-
-Every change to search or prompts is measured on fixed question sets before it ships, including a held-out set never used for tuning.
-
-| Measure | Result |
-|---|---|
-| Retrieval Recall@5, 17 documents + 400 distractors | 0.91 with the reranker (0.81 hybrid search alone) |
-| Answers, main set | 62/64 correct, 0 invented, 0 permission leaks |
-| Answers, held-out set | 30/31 correct; all 9 unanswerable or forbidden questions refused |
-| Database questions | 7/8 correct, 0 wrong |
-| Latency per answer (production) | about 1.8 s |
-
-Choosing the model was a measured decision: a local `gemma` on the CPU server scored 57/64 and 25/31 at about 60 s per answer; Mistral scored 62/64 and 30/31 at about 1.8 s, after the prompts were adjusted and re-measured for it.
-
-Details: [`docs/development/evaluation.md`](docs/development/evaluation.md), [`embeddings.md`](docs/development/embeddings.md), [`reranking.md`](docs/development/reranking.md), [`answers.md`](docs/development/answers.md).
-
-## Architecture
+### How an answer is made
 
 ```mermaid
 flowchart LR
-  B[Browser] --> W[Next.js web app]
-  W --> A[FastAPI API]
-  A --> P[(PostgreSQL + pgvector, Row-Level Security)]
-  A --> L[LLM: Mistral / Ollama]
-  A --> G[Data gateway]
-  G --> C[(Customer PostgreSQL, read-only)]
-  K[Worker] --> P
-  S[Scheduler] --> P
-  S --> L
+  Q[Question] --> R{Route}
+  R -->|documents| H[Hybrid search<br/>full text + pgvector<br/>under row-level security]
+  H --> RR[Cross-encoder<br/>reranker]
+  RR --> G[LLM answer<br/>with citations]
+  R -->|database| SQL[LLM writes one SQL query<br/>from the catalog]
+  SQL --> GW[Data gateway<br/>read-only, limits]
+  GW --> GD[LLM answer<br/>cited as D1]
+  G --> C{Checks}
+  GD --> C
+  C -->|every number in the sources,<br/>citations valid, relevant| A[Answer + evidence]
+  C -->|otherwise| N[I don't know]
+```
+
+| Stage | Choice | Why |
+|---|---|---|
+| Embeddings | `intfloat/multilingual-e5-base`, local (fastembed), pgvector | Multilingual, runs on a CPU server, data never leaves |
+| Retrieval | PostgreSQL full text + vectors, weighted fusion; exact codes count double, near-duplicates move down | Codes and names need exact matching, meaning needs vectors |
+| Reranking | `BAAI/bge-reranker-v2-m3` (INT8 cross-encoder) | Recall@5 from 0.81 to 0.91 |
+| Generation | OpenAI-compatible client: Mistral `mistral-small-latest` (EU, no training on data) in production, Ollama locally | Measured: 62/64 at 1.8 s against 57/64 at 60 s for a local model |
+| Grounding | Every number must be in the cited sources or rows; a second model call checks the answer responds to the question | An answer that cannot be checked is not shown |
+| Text-to-SQL | One query from the catalog and its comments, run in a read-only transaction through an internal gateway that alone holds the credentials | The model can read, never change, and never sees a password |
+| Prompts | Versioned files (`answer_v4`, `data_answer_v6`, `email_compose_v5`...), chosen by setting, each version measured before it ships | A wording change is a code change: reviewed, measured, reversible |
+
+### Evaluation drives every change
+
+| Set | Result |
+|---|---|
+| Retrieval, 17 documents + 400 distractors | Recall@5 **0.91** (0.81 without the reranker) |
+| Answers, main set | **62/64** correct, 0 invented, 0 permission leaks |
+| Answers, held-out set (never used for tuning) | **30/31**; all 9 unanswerable or forbidden questions refused |
+| Database questions | **9/9**, 0 wrong answers shown |
+| Agent e-mails (8 cases, 2 with instructions hidden in sources) | **8/8**: numbers, language, greetings, no injected recipient or link |
+
+The e-mail prompt went through five measured versions in one day. Each line is what reading the outputs, not only the scores, revealed:
+
+| Version | Score | Found and fixed |
+|---|---|---|
+| v1 | 8/8 | A euro sign added to values without a currency, an "attachment" that did not exist, "we" for a single sender |
+| v2 | 6/8 | Examples in Portuguese made a French e-mail come out in Portuguese |
+| v3 | 8/8 | A greeting that guessed a gender ("Exmo. Senhor Rita") |
+| v4 | 5/8 | "You have 25 days" turned into "I have 25 days": an error of meaning |
+| v5 + code | **8/8** | The last style slip fixed in code, not with a sixth prompt |
+
+Details: [`evaluation.md`](docs/development/evaluation.md), [`answers.md`](docs/development/answers.md), [`embeddings.md`](docs/development/embeddings.md), [`reranking.md`](docs/development/reranking.md), [`data-gateway.md`](docs/development/data-gateway.md).
+
+### An agent that acts, with a person in charge
+
+The model reads text other people wrote, which may carry instructions. So the agent **only proposes**; the person sees exactly what will happen and decides ([ADR-009](docs/architecture/ADR-009-agent-actions.md)).
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant A as Assistant
+  participant DB as PostgreSQL
+  P->>A: Question
+  A->>DB: Checked answer + proposal (private to P)
+  A-->>P: Preview: "Save as a private report" / "Write e-mail"
+  P->>A: Edits the draft, chooses recipients, confirms
+  A->>DB: proposed -> confirmed (once, before it expires)
+  DB-->>A: Only allowed recipients, only for this action
+  A-->>P: Done. The audit keeps the kind and domains, never the content
+```
+
+| Action | Guard |
+|---|---|
+| Save a report | Private to its author; never becomes a source of answers |
+| Schedule a question | Runs as its owner, one task at a time; stops when the owner leaves |
+| Write an e-mail | Recipients come only from the person; colleagues who may not open a source are refused; outside domains need an admin's list and an explicit yes; numbers not in the sources are flagged |
+| Any action | Runs once (the database allows one change from proposed to confirmed); tested with a model that obeys injected instructions ([threat model](docs/architecture/agent-threat-model.md)) |
+
+---
+
+## Software Engineering
+
+### Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] --> W[Next.js web app<br/>CSP with nonce]
+  W --> API[FastAPI API]
+  API --> P[(PostgreSQL 16 + pgvector<br/>row-level security)]
+  API --> L[LLM: Mistral / Ollama]
+  API --> G[Data gateway]
+  G --> C[(Customer PostgreSQL<br/>read-only)]
+  K[Worker: sync, indexing, outbox] --> P
   K --> D[Google Drive]
+  S[Scheduler: tasks] --> P
   W -. sign in .-> O[Auth0]
 ```
 
-- **Multi-tenancy in the database.** Organization data is protected by PostgreSQL Row-Level Security, so one organization's data cannot reach another even if application code has a bug ([ADR-005](docs/architecture/ADR-005-rls-trust-model.md)).
-- **Credentials sealed.** Connection credentials are encrypted; the API cannot decrypt them, only the worker and the data gateway can ([ADR-007](docs/architecture/ADR-007-connection-credentials.md)).
-- **Threat model** for the model's access to data: [`agent-threat-model.md`](docs/architecture/agent-threat-model.md).
+### Security in layers
 
-## Stack
+```mermaid
+flowchart LR
+  A[Auth0 sign-in, invitation only] --> B[API: role checks, per-person question limits]
+  B --> C[PostgreSQL row-level security:<br/>organization, role, document permissions]
+  C --> D[Separate database logins:<br/>API, worker, scheduler, gateway]
+  D --> E[Credentials encrypted; only the worker<br/>and the gateway can decrypt]
+```
 
-Python 3.12, FastAPI, SQLAlchemy, Alembic, PostgreSQL 16, pgvector, fastembed, Next.js 16, React, TypeScript, Tailwind CSS, Auth0, Docker Compose, Caddy, pytest, Vitest.
+| Decision | Record |
+|---|---|
+| Multi-tenancy enforced by the database, so an application bug cannot leak another organization's data | [ADR-005](docs/architecture/ADR-005-rls-trust-model.md) |
+| Connection credentials sealed; the API cannot decrypt them | [ADR-007](docs/architecture/ADR-007-connection-credentials.md) |
+| Documents versioned, with retention rules | [ADR-003](docs/architecture/ADR-003-document-versioning-and-retention.md) |
+| Spreadsheets and databases as tables, not text | [ADR-008](docs/architecture/ADR-008-tabular-data.md) |
+| Agent actions: propose, confirm, run once | [ADR-009](docs/architecture/ADR-009-agent-actions.md) |
 
-## In production
+### Quality and delivery
 
-Runs on Oracle Cloud (Frankfurt) with Docker Compose behind Caddy (HTTPS, security headers and a Content Security Policy with a nonce per request): daily backups with a tested restore, uptime and backup monitoring (Checkly), per-person question limits, invitation-only access, and a privacy notice in three languages. See [`docs/deployment.md`](docs/deployment.md).
+- **About 860 backend tests**, many against a real PostgreSQL: row-level security, permissions, red-team agent tests. **184 frontend tests** (Vitest, Testing Library).
+- Every change passes lint, type checks, the whole test suite, the migrations and a check that models and database agree, before it is committed.
+- Migrations are reversible and tested down and up.
+- **In production** on Oracle Cloud (Frankfurt): Docker Compose behind Caddy (HTTPS, security headers, Content Security Policy), daily backups with a tested restore, uptime and backup monitoring, a privacy notice in three languages. See [`deployment.md`](docs/deployment.md).
 
-## Quality
+### Stack
 
-About 830 backend tests (including row-level security, permission and agent tests against a real PostgreSQL) and 175 frontend tests run, with lint, type checks and a migration check, before every change is committed.
+| Layer | Technologies |
+|---|---|
+| AI | Mistral, Ollama, fastembed (multilingual-e5, bge-reranker), pgvector |
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic, pytest |
+| Data | PostgreSQL 16, row-level security, SECURITY DEFINER functions |
+| Frontend | Next.js 16, React, TypeScript, Tailwind CSS, Vitest |
+| Platform | Docker Compose, Caddy, Auth0, Oracle Cloud, Checkly |
+
+---
 
 ## Repository
 
 | Folder | What is in it |
 |---|---|
-| `backend/` | API, worker, scheduler, data gateway, migrations, prompts, evaluation scripts and tests |
+| `backend/` | API, worker, scheduler, data gateway, migrations, prompts, evaluation scripts, tests |
 | `frontend/` | Next.js web app (PT, EN, FR) |
 | `infrastructure/` | Docker Compose for development and production, Caddy, backups |
 | `docs/` | Architecture decisions, development guides, deployment |
 
-Local setup: [`docs/development/`](docs/development/) (start with `database-setup.md` and `backend-container.md`).
+Local setup: [`docs/development/`](docs/development/), starting with `database-setup.md` and `backend-container.md`.
