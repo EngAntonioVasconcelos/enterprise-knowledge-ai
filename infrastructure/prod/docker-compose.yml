@@ -98,8 +98,9 @@ services:
       DATA_GATEWAY_URL: http://data-gateway:8100
       DATA_GATEWAY_TOKEN: ${DATA_GATEWAY_TOKEN}
       DATABASE_CONNECTOR_ALLOWED_INTERNAL_HOSTS: '["demo-sales"]'
-      # E-mail a checked answer to oneself (Phase 2c): off until an e-mail
-      # provider and a domain are set up (docs/deployment.md).
+      # "Send through EKA" (Phases 2c, 2d): off until the mailer and its
+      # provider are set up (docs/deployment.md). "Open in my e-mail" works
+      # either way.
       AGENT_EMAIL_ENABLED: ${AGENT_EMAIL_ENABLED:-false}
 
   worker:
@@ -124,6 +125,28 @@ services:
     <<: *backend
     command: ["python", "-m", "scripts.run_tasks", "--watch"]
     environment: *api_env
+
+  # Sends the e-mails waiting in the outbox (invitations, agent e-mails)
+  # through the SMTP provider (Brevo). Its login may only switch to
+  # eka_mailer: read the outbox, mark what was sent, nothing else. Off
+  # until .env sets COMPOSE_PROFILES=mail with the SMTP settings, so it
+  # never sends without a provider (docs/deployment.md).
+  mailer:
+    <<: *backend
+    profiles: ["mail"]
+    command: ["python", "-m", "scripts.send_outbox_emails", "--watch", "--interval", "15"]
+    environment:
+      # Required by the settings; the mailer itself uses MAILER_DATABASE_URL.
+      DATABASE_URL: postgresql+psycopg://eka_runtime:${EKA_RUNTIME_PASSWORD}@postgres:5432/eka
+      MAILER_DATABASE_URL: postgresql+psycopg://eka_mailer_login:${EKA_MAILER_PASSWORD}@postgres:5432/eka
+      EMAIL_SENDER: smtp
+      EMAIL_FROM: ${EMAIL_FROM:-EKA <no-reply@${EKA_DOMAIN}>}
+      SMTP_HOST: ${SMTP_HOST:-smtp-relay.brevo.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: "true"
+      FRONTEND_BASE_URL: https://${EKA_DOMAIN}
 
   # The only process that queries customer databases, read-only (AL-4).
   data-gateway:
