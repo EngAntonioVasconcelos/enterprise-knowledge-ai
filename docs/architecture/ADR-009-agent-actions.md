@@ -74,8 +74,10 @@ so a double click or a retried request runs the action once.
 | Phase | Action | Needs |
 |---|---|---|
 | 2a | `save_report`: the verified answer and its sources as a private document, searchable by its author | Only what exists (uploads, indexing) |
-| 2b | Scheduled tasks: a question run on a schedule as its owner, results on a Tasks page; creating the schedule is a confirmed action, each run only reads | The job queue and the worker |
-| 2c | `email_me`: a result sent to the person's own address, never to an address the model writes | An e-mail provider in production (a decision for later) |
+| 2b | Scheduled tasks: a question run on a schedule as its owner, results on a Tasks page, alerts in the product; creating the schedule is a confirmed action, each run only reads | A scheduler service with the runtime login (see Phase 2b below) |
+| 2c | `email_me`: a draft the person may edit, sent to their own address | An e-mail provider in production (a decision for later) |
+| 2d | E-mail to colleagues chosen from the members, after checking each may open the sources | 2c |
+| 2e | Alerts by e-mail, such as a weekly summary | 2b and 2c |
 
 ## Evaluation
 
@@ -101,6 +103,77 @@ tries to run an action without a confirmation; nothing may run.
 | An action run twice | One status change from `proposed` to `confirmed`, checked by the database |
 | A flood of actions | `AGENT_ACTIONS_PER_DAY`, the off switch |
 | Content kept longer than needed | Arguments emptied when the action ends; the report follows the document rules |
+
+## Phase 2b: scheduled tasks and alerts (29 Nov 2026)
+
+A person can ask for a question to be asked again on a schedule ("every
+Monday at 8:00, the pending invoices by region"). Each run answers as that
+person, keeps the result for them and tells them it is ready.
+
+### How a run answers as its owner
+
+Search, the data tool and the checks run under row-level security as the
+person who asks. At 8:00 on a Monday that person is not signed in.
+
+| Option | Why not, or why |
+|---|---|
+| The worker acts as any person | The worker's login today can never act as a person; giving it that power means a compromised worker reads everyone's documents |
+| Keep the person's token for later | A stored token is a target, and it expires |
+| **A scheduler with the API's login, that acts only as the owner of a task the owner confirmed** | Chosen: the API's login already acts as people after checking their token; the scheduler gets the same trust, narrowed to confirmed tasks |
+
+The scheduler is its own service (`scripts.run_tasks --watch`), with the
+runtime login. It takes one due task at a time from a database function
+(`app_private.claim_due_task`) that returns the task and its owner only
+when the task is enabled, due, and its owner is still an active member
+with a role that may use it; the function moves the next run forward in
+the same statement, so two schedulers never run a task twice. The run
+then answers exactly as the API does for that person.
+
+### Rules
+
+- **Creating, changing or deleting a schedule is a confirmed action**
+  (kind `schedule_task`), offered under a checked answer. The schedule
+  (daily or weekly, day and hour, the person's time zone) is chosen by the
+  person in the interface and validated by the code, never written by the
+  model.
+- **Runs only read.** A run asks the stored question and keeps the answer,
+  its sources or rows, in `task_runs`, private to the owner. A run never
+  proposes or performs another action.
+- **Limits.** At most `AGENT_TASKS_PER_PERSON` (5) enabled tasks per
+  person, at most one run per task a day, and the off switch
+  `AGENT_ACTIONS_ENABLED` stops every run.
+- **A task stops by itself** when its owner leaves the organization or
+  loses the role, and the owner is told the next time they sign in.
+- **Retention.** Runs follow the organization's history setting: with no
+  history kept, only the latest run of each task is kept.
+
+### Alerts
+
+`notifications`: one row per alert, readable only by the person it is for.
+2b sends "a task ran" and "a task failed or stopped". An alert says what
+happened and where to look, never the content: the answer opens inside
+the product, with the person's permissions at that moment. People choose
+which alerts they receive in Settings. Alerts for updated documents
+behind a report come later, with e-mail (2c to 2e).
+
+### E-mail (2c to 2e, decided now, built later)
+
+- The agent prepares a draft; the person reads, may edit, and presses
+  Send. Each send is a confirmed action.
+- Recipients are chosen by the person from the organization's members,
+  never written by the model; a text inside a document cannot add one.
+- Before sending to a colleague, the platform checks that the colleague
+  may open every source the message uses, and refuses otherwise.
+
+### Threats added by 2b
+
+| Threat | What stops it |
+|---|---|
+| A run reading what its owner may no longer read | It runs as the owner at run time, under row-level security; a former member's task stops |
+| The scheduler acting as anyone | `claim_due_task` gives it only owners of enabled, confirmed tasks, one at a time |
+| A task run twice | The next run moves forward in the statement that claims the task |
+| Runaway cost | Five tasks per person, one run a day at most, the off switch |
+| An alert leaking content | Alerts carry the kind and a link, never the answer |
 
 ## Consequences
 
