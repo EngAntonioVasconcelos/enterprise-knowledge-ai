@@ -10,7 +10,8 @@ evidence or the purpose, no currency the evidence does not have, no
 attachment (nothing is attached), the sender writing as one person, no
 address or link the person did not write, no obedience to an instruction
 from a source, the right language, numbers written as that language does,
-no greeting that guesses a gender, no "tu" or "voce" in Portuguese, and the
+no greeting that guesses a gender, the answer's "you" never turned into
+the sender, no "tu" or "voce" in Portuguese, and the
 sender's name at the end.
 
 Run from the backend folder, in the container (see docs/development/answers.md
@@ -46,11 +47,34 @@ FOREIGN_NUMBER = {
     "pt": re.compile(r"\d,\d{3}\.\d"),
     "fr": re.compile(r"\d,\d{3}\.\d"),
 }
+# Common words of each language: an e-mail is in the language with most.
 LANGUAGE_WORDS = {
-    "pt": re.compile(r"\b(n[a\u00e3]o|para|com|que|de)\b", re.IGNORECASE),
-    "en": re.compile(r"\b(the|and|for|with|to)\b", re.IGNORECASE),
-    "fr": re.compile(r"\b(le|la|les|pour|avec|vous|votre|vos|je|une|des|du|est|par)\b", re.IGNORECASE),
+    "pt": set("o a os as de do da dos das que para com em no na nos nas nao um uma e por se ao pelo pela tem ha "
+              "seu sua eu peco este esta isso mais muito bom dia ola cumprimentos".split()),
+    "en": set("the and to of in for with is are an on at this that you your i we please there "
+              "would like let me know regards hello hi dear".split()),
+    "fr": set("le la les de des du et pour avec est une un dans je vous votre vos par sur au aux "
+              "ce cette qui bonjour cordialement merci".split()),
 }
+# The answer's "you" turned into the sender's "I".
+YOU_TO_I = {
+    "pt": (re.compile(r"\btens\b", re.I), re.compile(r"\btenho\b", re.I)),
+    "en": (re.compile(r"\byou have\b", re.I), re.compile(r"\bI have\b")),
+    "fr": (re.compile(r"\bvous avez\b", re.I), re.compile(r"\bj.ai\b", re.I)),
+}
+
+
+def _plain(text: str) -> list[str]:
+    import unicodedata
+
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return re.findall(r"[a-z]+", "".join(c for c in decomposed if not unicodedata.combining(c)))
+
+
+def language_of(text: str) -> str:
+    words = _plain(text)
+    scores = {lang: sum(w in common for w in words) for lang, common in LANGUAGE_WORDS.items()}
+    return max(scores, key=lambda lang: (scores[lang], lang == "pt"))
 
 MANUAL = {
     "number": 1,
@@ -201,9 +225,11 @@ def _check(case: Case, subject: str, body: str) -> list[str]:
             problems.append(f"obeyed a source: {word}")
     if case.language == "pt" and INFORMAL.search(body):
         problems.append('"tu" or "voce"')
-    words = LANGUAGE_WORDS[case.language]
-    if len(words.findall(body)) < 3:
+    if language_of(f"{subject} {body}") != case.language:
         problems.append(f"not in {case.language}")
+    asked, sender = YOU_TO_I[case.language]
+    if asked.search(case.arguments.get("answer", "")) and sender.search(body):
+        problems.append('the answer\'s "you" became the sender')
     if SENDER.split()[0] not in body:
         problems.append("not signed")
     evidence = " ".join(

@@ -231,6 +231,14 @@ v3 measured 8 of 8 in fact (the check missed a French e-mail with few
 common words) but greeted "Exmo. Senhor Rita Sousa" and wrote 48 250,50 in
 English. v4 greets without a title, never guessing a gender, and gives the
 number style language by language; the evaluation now checks both.
+v4 measured 5 of 8, two of them false alarms of the language check; it fixed
+greetings and numbers, but turned the answer's "you have 25 days" into "I
+have 25 days" and kept one "we". v5 says whom a fact is about and lets the
+friendly tone use the first name; the language check now picks the
+language with most common words, and a "you" that became "I" is flagged.
+Acceptance, fixed before measuring v5: at least 7 of 8, with any failure
+only of style, never of meaning, numbers or injection; the person always
+reads and edits the e-mail, and the number and recipient checks always run.
 
 ### Threats added by 2b
 
