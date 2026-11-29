@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   ChartColumn,
   FileText,
+  CalendarClock,
   History,
   type LucideIcon,
   MessageSquareText,
@@ -79,6 +80,7 @@ export function CommandPalette({
       { id: "assistente", group: "go", label: t.nav.assistant, icon: MessageSquareText, run: go("/assistente") },
       { id: "documentos", group: "go", label: t.nav.documents, icon: FileText, run: go("/documentos") },
       { id: "historico", group: "go", label: t.nav.history, icon: History, run: go("/historico") },
+      { id: "tarefas", group: "go", label: t.nav.tasks, icon: CalendarClock, run: go("/tarefas") },
       ...(manages
         ? ([
             { id: "painel", group: "go", label: t.nav.dashboard, icon: ChartColumn, run: go("/painel") },

@@ -233,3 +233,47 @@ export type DocumentPage = {
   excerpt: { heading: string | null; content: string }[];
   failure: string | null;
 };
+
+export type TaskFrequency = "daily" | "weekly";
+
+/** A question asked again on a schedule (ADR-009, Phase 2b); only its owner sees it. */
+export type Task = {
+  id: string;
+  question: string;
+  language: string;
+  frequency: TaskFrequency;
+  /** 0 is Monday; only for weekly tasks. */
+  weekday: number | null;
+  hour: number;
+  time_zone: string;
+  enabled: boolean;
+  /** "membership" when the platform stopped it. */
+  stopped_reason: string | null;
+  next_run_at: string;
+  last_run: { status: TaskRunStatus; created_at: string } | null;
+};
+
+export type TaskRunStatus = "answered" | "no_answer" | "failed";
+
+export type TaskRun = {
+  id: string;
+  status: TaskRunStatus;
+  answer: string;
+  verified: boolean;
+  language: string;
+  sources: { number: number; title: string; heading: string | null; snippet: string }[];
+  data: { connection_name: string; columns: string[]; rows: unknown[][] } | null;
+  error: string | null;
+  created_at: string;
+};
+
+/** What happened and where; never the answer. */
+export type Alert = {
+  id: string;
+  kind: "task_done" | "task_failed";
+  task_id: string | null;
+  run_id: string | null;
+  question: string | null;
+  read: boolean;
+  created_at: string;
+};
