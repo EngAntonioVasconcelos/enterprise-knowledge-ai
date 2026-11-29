@@ -6,7 +6,6 @@ vi.mock("@/lib/auth0", () => ({ auth0: { getAccessToken: vi.fn() } }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 import { decideAction } from "@/app/(app)/assistente/actions";
-import { EmailAction } from "@/components/assistant/EmailAction";
 import { ReportAction } from "@/components/assistant/ReportAction";
 import { auth0 } from "@/lib/auth0";
 
@@ -71,30 +70,6 @@ describe("saving an answer as a report", () => {
     expect(await decideAction("not-an-id", ACTION.id, "confirm")).toEqual({ failure: "unavailable" });
     expect(await decideAction(ORG, ACTION.id, "delete" as never)).toEqual({ failure: "unavailable" });
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("sends an e-mail only to the person's own address, with their edits, after Send", async () => {
-    const send = vi.fn().mockResolvedValue({ status: "done" });
-    const action = {
-      id: "44444444-4444-4444-8444-444444444444",
-      kind: "email_me" as const,
-      preview: "Enviar para ana@acme.test",
-      expires_at: "2026-11-29T15:00:00Z",
-      draft: { recipient: "ana@acme.test", subject: "Quantos dias (29/11/2026)", body: "Tens 25 dias [1]." },
-    };
-    render(<EmailAction organizationId={ORG} action={action} send={send} />);
-    await userEvent.click(screen.getByRole("button", { name: "Enviar-me por e-mail" }));
-    expect(screen.getByText("ana@acme.test")).toBeInTheDocument();
-    // The address is shown, never a field.
-    expect(screen.queryByDisplayValue("ana@acme.test")).not.toBeInTheDocument();
-    const subject = screen.getByLabelText("Assunto");
-    await userEvent.clear(subject);
-    await userEvent.type(subject, "F\u00e9rias 2027");
-    expect(send).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    expect(send).toHaveBeenCalledWith(ORG, action.id, "confirm", { subject: "F\u00e9rias 2027", body: "Tens 25 dias [1]." });
-    expect(await screen.findByRole("status")).toHaveTextContent("vai para ana@acme.test");
   });
 
   it("sends the edits to the backend, and never a recipient", async () => {

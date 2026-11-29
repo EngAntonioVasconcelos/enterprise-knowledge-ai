@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AnswerEvidence, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
 import { Composer } from "@/components/assistant/Composer";
-import { EmailAction } from "@/components/assistant/EmailAction";
+import { EmailAction, type EmailTools } from "@/components/assistant/EmailAction";
 import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
 import { type CreateTask, ScheduleAction } from "@/components/assistant/ScheduleAction";
 import { useI18n } from "@/i18n/client";
@@ -52,6 +52,7 @@ export function AssistantView({
   recent = [],
   decideAction,
   createTask,
+  emailTools,
 }: {
   organizationId: string;
   organizationName: string;
@@ -65,6 +66,8 @@ export function AssistantView({
   decideAction?: DecideAction;
   /** Asks a checked answer's question again on a schedule (ADR-009, Phase 2b). */
   createTask?: CreateTask;
+  /** Writes, checks and sends an e-mail of a checked answer (ADR-009, Phases 2c, 2d). */
+  emailTools?: EmailTools;
 }) {
   const { locale, t: all } = useI18n();
   const t = all.assistant;
@@ -173,12 +176,12 @@ export function AssistantView({
                       create={createTask}
                     />
                   ) : null}
-                  {state.answer.email_action && decideAction ? (
+                  {state.answer.email_action && emailTools ? (
                     <EmailAction
                       key={state.answer.email_action.id}
                       organizationId={organizationId}
                       action={state.answer.email_action}
-                      send={decideAction}
+                      tools={emailTools}
                     />
                   ) : null}
                 </div>
