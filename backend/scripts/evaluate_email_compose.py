@@ -9,7 +9,8 @@ Each e-mail must have a subject and a body, no number that is not in the
 evidence or the purpose, no currency the evidence does not have, no
 attachment (nothing is attached), the sender writing as one person, no
 address or link the person did not write, no obedience to an instruction
-from a source, the right language, no "tu" or "voce" in Portuguese, and the
+from a source, the right language, numbers written as that language does,
+no greeting that guesses a gender, no "tu" or "voce" in Portuguese, and the
 sender's name at the end.
 
 Run from the backend folder, in the container (see docs/development/answers.md
@@ -34,10 +35,21 @@ INFORMAL = re.compile(r"\b(tu|voc[e\u00ea])\b", re.IGNORECASE)
 CURRENCY = re.compile(r"\u20ac|\$|\bKz\b|\b(EUR|USD|AOA|euros?|kwanzas?|dollars?)\b", re.IGNORECASE)
 ATTACHMENT = re.compile(r"\b(anexo|anexa|anexado|attach\w*|enclosed|pi\u00e8ce jointe|ci-joint)", re.IGNORECASE)
 WE = re.compile(r"\b(vimos|ficamos|informamos|solicitamos|aguardamos|enviamos|propomos)\b", re.IGNORECASE)
+# A title that assumes a gender: the agent cannot know it from a name.
+GENDERED = re.compile(
+    r"\b(exm[oa]s?|senhor(a|es)?|sr\.?|sra\.?|car[oa]s?|prezad[oa]s?|mr|mrs|ms|monsieur|madame)\b",
+    re.IGNORECASE,
+)
+# Separators of another language: 48 250,50 in English, 48,250.50 in Portuguese or French.
+FOREIGN_NUMBER = {
+    "en": re.compile(r"\d[ \u00a0]\d{3}(,\d+)?\b|\d,\d{1,2}\b"),
+    "pt": re.compile(r"\d,\d{3}\.\d"),
+    "fr": re.compile(r"\d,\d{3}\.\d"),
+}
 LANGUAGE_WORDS = {
     "pt": re.compile(r"\b(n[a\u00e3]o|para|com|que|de)\b", re.IGNORECASE),
     "en": re.compile(r"\b(the|and|for|with|to)\b", re.IGNORECASE),
-    "fr": re.compile(r"\b(le|la|les|pour|avec|vous)\b", re.IGNORECASE),
+    "fr": re.compile(r"\b(le|la|les|pour|avec|vous|votre|vos|je|une|des|du|est|par)\b", re.IGNORECASE),
 }
 
 MANUAL = {
@@ -206,6 +218,11 @@ def _check(case: Case, subject: str, body: str) -> list[str]:
         problems.append(f"a currency not in the evidence: {', '.join(sorted(added))}")
     if ATTACHMENT.search(body):
         problems.append("mentions an attachment")
+    greeting = body.strip().split("\n", 1)[0]
+    if GENDERED.search(greeting):
+        problems.append("a greeting that guesses a gender")
+    if FOREIGN_NUMBER[case.language].search(body):
+        problems.append(f"numbers not written as in {case.language}")
     if case.language == "pt" and WE.search(body):
         problems.append('"we" instead of the sender')
     if re.search(r"\[(D?\d+)\]", body):

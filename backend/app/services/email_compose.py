@@ -40,11 +40,12 @@ from app.services.prompts import load_prompt
 
 
 PROMPT_NAME = "email_compose"
-# v3 (29 Nov 2026): no added currency or unit, no attachment, the first
-# person singular, numbers as the language writes them, the language asked
-# twice (v2 wrote a French e-mail in Portuguese); measured with
+# v4 (29 Nov 2026): no added currency or unit, no attachment, the first
+# person singular, the language asked twice (v2 wrote a French e-mail in
+# Portuguese), numbers written as the language does, and greetings that
+# never guess a gender (v3 wrote "Exmo. Senhor Rita"); measured with
 # scripts/evaluate_email_compose.py.
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 TONES = ("formal", "neutral", "friendly")
 MAX_OBJECTIVE_CHARS = 500
 MAX_TOKENS = 700

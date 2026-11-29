@@ -227,6 +227,10 @@ in Portuguese made the model write the French e-mail in Portuguese, one
 (in the rules and last in the message), gives no example in one language,
 and keeps the digits while the separators follow the language
 (1 234,50; 1,234.50).
+v3 measured 8 of 8 in fact (the check missed a French e-mail with few
+common words) but greeted "Exmo. Senhor Rita Sousa" and wrote 48 250,50 in
+English. v4 greets without a title, never guessing a gender, and gives the
+number style language by language; the evaluation now checks both.
 
 ### Threats added by 2b
 
