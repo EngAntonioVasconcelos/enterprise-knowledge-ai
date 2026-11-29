@@ -98,6 +98,9 @@ services:
       DATA_GATEWAY_URL: http://data-gateway:8100
       DATA_GATEWAY_TOKEN: ${DATA_GATEWAY_TOKEN}
       DATABASE_CONNECTOR_ALLOWED_INTERNAL_HOSTS: '["demo-sales"]'
+      # E-mail a checked answer to oneself (Phase 2c): off until an e-mail
+      # provider and a domain are set up (docs/deployment.md).
+      AGENT_EMAIL_ENABLED: ${AGENT_EMAIL_ENABLED:-false}
 
   worker:
     <<: *backend

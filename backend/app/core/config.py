@@ -118,6 +118,15 @@ class Settings(BaseSettings):
     # Scheduled tasks (ADR-009, Phase 2b): enabled tasks per person, at
     # most five (the database refuses a sixth).
     AGENT_TASKS_PER_PERSON: int = 5
+    # E-mail a checked answer to oneself (ADR-009, Phase 2c). Off in
+    # production until an e-mail provider and a domain are set up.
+    AGENT_EMAIL_ENABLED: bool = True
+    # EMAIL_SENDER=smtp: any SMTP provider (Brevo, Scaleway TEM...).
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_STARTTLS: bool = True
     # The check's prompt, chosen with the model: v1 for the small local
     # model, v3 for a larger hosted one (Phase 8).
     RELEVANCE_PROMPT_VERSION: str = "v1"

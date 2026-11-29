@@ -9,7 +9,7 @@ from app.core.errors import DomainError
 from app.db.session import get_db
 from app.models.membership import OrganizationMembership
 from app.models.user import User
-from app.schemas.action import ActionResponse
+from app.schemas.action import ActionConfirm, ActionResponse
 from app.services import action_service
 
 
@@ -25,12 +25,14 @@ MEMBERS = require_roles(["owner", "admin", "member", "viewer"])
 def confirm(
     organization_id: uuid.UUID,
     action_id: uuid.UUID,
+    body: ActionConfirm | None = None,
     member: OrganizationMembership = Depends(MEMBERS),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Runs a proposal made for the caller, once (ADR-009). Confirming it
-    again returns what happened the first time."""
+    again returns what happened the first time. An e-mail may carry the
+    person's edits of the draft; its recipient never comes from here."""
     try:
         action = action_service.confirm(
             db,
@@ -39,6 +41,8 @@ def confirm(
             user_id=current_user.id,
             user_email=current_user.email,
             role=member.role,
+            subject=body.subject if body else None,
+            body=body.body if body else None,
         )
         db.commit()
     except DomainError:

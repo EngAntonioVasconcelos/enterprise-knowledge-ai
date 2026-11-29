@@ -38,7 +38,7 @@ class EmailOutbox(Base):
             name="uq_email_outbox_reference",
         ),
         CheckConstraint(
-            "kind IN ('invitation')",
+            "kind IN ('invitation', 'agent_email')",
             name="ck_email_outbox_kind",
         ),
         CheckConstraint(

@@ -96,14 +96,18 @@ export type Answer = {
   data?: AnswerData | null;
   /** An action offered under a checked answer (ADR-009): it runs only if the person confirms. */
   action?: ActionProposal | null;
+  /** E-mailing the checked answer to the person themselves (Phase 2c). */
+  email_action?: ActionProposal | null;
 };
 
 export type ActionProposal = {
   id: string;
-  kind: "save_report";
+  kind: "save_report" | "email_me";
   /** What will happen, in the language of the answer. */
   preview: string;
   expires_at: string;
+  /** For an e-mail: the editable draft; the recipient is the person's own address. */
+  draft?: { recipient: string; subject: string; body: string } | null;
 };
 
 export type ActionStatus = "proposed" | "confirmed" | "done" | "failed" | "cancelled" | "expired";

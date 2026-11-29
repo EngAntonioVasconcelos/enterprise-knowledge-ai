@@ -69,5 +69,7 @@ class AnswerResponse(BaseModel):
     # An action offered under a checked answer, such as keeping it as a
     # private report (ADR-009); the person confirms it or not.
     action: ActionProposalResponse | None = None
+    # E-mailing the checked answer to the person themselves (Phase 2c).
+    email_action: ActionProposalResponse | None = None
 
     model_config = ConfigDict(extra="forbid")

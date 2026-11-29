@@ -62,13 +62,26 @@ export async function decideAction(
   organizationId: string,
   actionId: string,
   decision: "confirm" | "cancel",
+  /** For an e-mail: the person's edits of the draft. Never a recipient. */
+  edits?: { subject: string; body: string },
 ): Promise<ActionOutcome> {
   if (!UUID.test(organizationId) || !UUID.test(actionId) || !["confirm", "cancel"].includes(decision)) {
     return { failure: "unavailable" };
   }
   try {
+    const sendEdits =
+      decision === "confirm" &&
+      edits !== undefined &&
+      typeof edits.subject === "string" &&
+      typeof edits.body === "string";
     const response = await backendFetch(`/organizations/${organizationId}/actions/${actionId}/${decision}`, {
       method: "POST",
+      ...(sendEdits
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subject: edits.subject.slice(0, 200), body: edits.body.slice(0, 20000) }),
+          }
+        : {}),
     });
     if (response.status === 429) return { failure: "tooMany" };
     if (!response.ok) return { failure: "unavailable" };

@@ -26,6 +26,7 @@ export type DecideAction = (
   organizationId: string,
   actionId: string,
   decision: "confirm" | "cancel",
+  edits?: { subject: string; body: string },
 ) => Promise<ActionOutcome>;
 
 // The server action comes from the page (a Server Component), so this

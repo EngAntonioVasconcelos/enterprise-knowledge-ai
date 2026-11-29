@@ -190,6 +190,26 @@ older ones and alerts after 90 days. To see what it does:
 
     docker compose logs --tail 20 scheduler
 
+## E-mail (ADR-009, Phase 2c)
+
+"Email it to me" is built and off in production (`AGENT_EMAIL_ENABLED`
+defaults to false here): a provider only delivers mail from a domain whose
+DNS proves it may send (SPF, DKIM), and the demo's sslip.io address is not
+ours. To turn it on:
+
+1. A domain of our own, pointed at the server.
+2. An account with an EU provider that speaks SMTP (Brevo, Scaleway TEM),
+   with the domain authenticated by the DNS records it gives.
+3. In `.env`: `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`,
+   `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` (an address of the
+   domain) and `AGENT_EMAIL_ENABLED=true`.
+4. The outbox dispatcher as a service (`scripts.send_outbox_emails
+   --watch`, with `MAILER_DATABASE_URL`): it is not in this file yet, so
+   no e-mail leaves before the provider is set.
+
+The recipient is always the person's own address; the outbox refuses any
+other (migration a8c3e5f7b9d1).
+
 ## Security (Phase 10b)
 
 - Questions per person: `QUESTIONS_PER_HOUR` (20) and `QUESTIONS_PER_DAY`
