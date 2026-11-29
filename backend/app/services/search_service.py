@@ -174,6 +174,12 @@ KEYWORD_SQL = text(f"""
       ON d.id = c.document_id
      AND d.current_version_id = c.version_id
      AND d.status = 'active'
+     -- Reports the agent saved repeat an answer: never a source (ADR-009).
+     AND NOT EXISTS (
+         SELECT 1 FROM file_uploads AS u
+         WHERE u.purpose = 'report'
+           AND u.connection_id = d.connection_id
+           AND u.id::text = d.external_id)
     CROSS JOIN (
         SELECT websearch_to_tsquery('simple', eka_search_text(:query)) AS query
     ) AS q
@@ -193,6 +199,12 @@ SEMANTIC_SQL = """
       ON d.id = c.document_id
      AND d.current_version_id = c.version_id
      AND d.status = 'active'
+     -- Reports the agent saved repeat an answer: never a source (ADR-009).
+     AND NOT EXISTS (
+         SELECT 1 FROM file_uploads AS u
+         WHERE u.purpose = 'report'
+           AND u.connection_id = d.connection_id
+           AND u.id::text = d.external_id)
     WHERE e.model = :model
       AND e.organization_id = :organization_id
     ORDER BY e.embedding::vector({dims}) <=> CAST(:vector AS vector({dims}))

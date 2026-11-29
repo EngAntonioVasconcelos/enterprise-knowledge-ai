@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     String,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -38,6 +39,10 @@ class FileUpload(Base):
         CheckConstraint(
             "status IN ('active', 'deleted')",
             name="ck_file_uploads_status",
+        ),
+        CheckConstraint(
+            "purpose IN ('file', 'report')",
+            name="ck_file_uploads_purpose",
         ),
     )
 
@@ -90,6 +95,15 @@ class FileUpload(Base):
     )
 
     visibility: Mapped[str] = mapped_column(String(16), nullable=False)
+
+    # file: what a person uploaded; report: what the agent saved for its
+    # author (ADR-009), never a source of answers (migration f2a6c8d4e1b3).
+    purpose: Mapped[str] = mapped_column(
+        String(8),
+        default="file",
+        server_default=text("'file'"),
+        nullable=False,
+    )
 
     status: Mapped[str] = mapped_column(
         String(16),

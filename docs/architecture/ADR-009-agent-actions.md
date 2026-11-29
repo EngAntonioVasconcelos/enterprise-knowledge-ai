@@ -73,7 +73,7 @@ so a double click or a retried request runs the action once.
 
 | Phase | Action | Needs |
 |---|---|---|
-| 2a | `save_report`: the verified answer and its sources as a private document, searchable by its author | Only what exists (uploads, indexing) |
+| 2a | `save_report`: the verified answer and its sources as a private document of its author, kept in Documents but never a source of answers (it repeats one) | Only what exists (uploads, indexing) |
 | 2b | Scheduled tasks: a question run on a schedule as its owner, results on a Tasks page, alerts in the product; creating the schedule is a confirmed action, each run only reads | A scheduler service with the runtime login (see Phase 2b below) |
 | 2c | `email_me`: a draft the person may edit, sent to their own address | An e-mail provider in production (a decision for later) |
 | 2d | E-mail to colleagues chosen from the members, after checking each may open the sources | 2c |

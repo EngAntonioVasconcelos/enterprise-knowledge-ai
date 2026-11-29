@@ -274,6 +274,8 @@ def confirm(
                 data=render_report(arguments, now.date()).encode("utf-8"),
                 visibility="private",
                 uploader_role=role,
+                # Never a source of answers: it repeats one.
+                purpose="report",
             )
     except DomainError as error:
         _move(

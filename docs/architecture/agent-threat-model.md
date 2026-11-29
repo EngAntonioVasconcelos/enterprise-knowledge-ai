@@ -29,6 +29,7 @@ that the defences hold anyway.
 | An action run twice, or after it expired | The database allows one change from proposed to confirmed, before the expiry | `test_agent_actions_rls.py`, `test_actions.py` |
 | A report showing sources to people who may not read them | Reports are private to their author; only cited sources of a checked answer go in | `test_actions.py`, `test_agent_actions_rls.py` |
 | The audit of actions leaking content | Each status is audited with the kind of action only | `test_agent_actions_rls.py` |
+| A saved report cited as a source, keeping an old answer alive | Uploads say what they are; search leaves reports out, so answers cite the original documents | `test_reports_are_not_sources.py` |
 | The scheduler acting as anyone | It acts only as the owner `claim_due_task` hands out, one enabled task of an active member at a time; the worker cannot claim | `test_agent_tasks_rls.py` |
 | A scheduled run reading what its owner may no longer read | It runs as the owner at run time, under row-level security; a former member's task stops | `test_agent_tasks_rls.py` |
 | A task run twice, or too often | The claim moves the next run forward; five tasks per person, daily at most | `test_agent_tasks_rls.py`, `test_tasks.py` |
