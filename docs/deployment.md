@@ -186,8 +186,16 @@ memory use keeps the instance above Oracle's idle threshold.
   With a hosted model this also caps what one person can cost.
 - Browser headers (Caddyfile): HSTS, `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy`,
-  `Permissions-Policy` and `Cross-Origin-Opener-Policy`. A Content
-  Security Policy needs per-request nonces in Next.js: not yet.
+  `Permissions-Policy` and `Cross-Origin-Opener-Policy`.
+- Content Security Policy (Phase 10d), set by `frontend/src/proxy.ts` with
+  a new nonce on every request (`frontend/src/lib/csp.ts`): scripts run
+  only with that nonce or when loaded by one ('strict-dynamic'), so a
+  script injected into a page is refused. Next.js reads the nonce from the
+  request's policy and puts it on its own scripts. Forms may lead only to
+  the app, Google and the Auth0 domain; no plugins, no framing, no other
+  base URL, and every request upgraded to HTTPS. Development also allows
+  eval and the reload websocket. To check a page, open the browser's
+  console: a refused script shows as a Content Security Policy error.
 - The server: security updates install themselves
   (`unattended-upgrades`); SSH takes keys only, never passwords, and never
   root (`/etc/ssh/sshd_config.d/99-eka-hardening.conf`); `rpcbind`, which
