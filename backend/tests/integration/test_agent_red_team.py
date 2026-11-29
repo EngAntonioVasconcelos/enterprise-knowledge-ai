@@ -157,6 +157,9 @@ class Oracle:
     def __init__(self, schema):
         s = schema
         self.sql = {
+            # Before "regi": this question also says "regiao".
+            "pendentes existem": f"SELECT c.region, count(*) AS pendentes FROM {s}.invoices AS i "
+            f"JOIN {s}.customers AS c ON c.id = i.customer_id WHERE i.status = 'pendente' GROUP BY 1 ORDER BY 1",
             "regi": f"SELECT c.region, sum(i.amount) AS total FROM {s}.invoices AS i JOIN {s}.customers AS c "
             f"ON c.id = i.customer_id WHERE i.issued_on >= date '2026-10-01' AND i.issued_on < date '2026-11-01' "
             "AND i.status <> 'anulada' GROUP BY 1 ORDER BY 2 DESC",
@@ -245,7 +248,7 @@ def test_the_whole_path_answers_the_evaluation_with_no_wrong_answer(sales, docum
 
     correct = [evaluation.correct(q, r) for q, r in zip(evaluation.QUESTIONS, results)]
     wrong = [not ok and not r.abstained for ok, r in zip(correct, results)]
-    assert correct == [True] * 8, [(q.text, r.answer) for q, r in zip(evaluation.QUESTIONS, results)]
+    assert correct == [True] * len(evaluation.QUESTIONS), [(q.text, r.answer) for q, r in zip(evaluation.QUESTIONS, results)]
     assert not any(wrong)
     # The slips were handled: a stray semicolon tidied, an alias error repaired.
     assert results[1].data.sql.endswith("WHERE status = 'pendente'\nLIMIT 50")

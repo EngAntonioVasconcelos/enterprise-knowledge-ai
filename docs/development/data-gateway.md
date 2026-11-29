@@ -72,6 +72,12 @@ cancelled invoices. To compare with the previous prompts:
 
     docker compose -f ../infrastructure/dev/docker-compose.yml run --rm -e DATA_QUERY_PROMPT_VERSION=v2 -e DATA_ANSWER_PROMPT_VERSION=v3 backend python -m scripts.evaluate_data_answers
 
+`data_answer_v6` (29 Nov 2026) adds one rule: rows with the same value are
+said once, with all their labels ("11 pending invoices in each region:
+Norte, Centro, ..."), never one sentence per row. In production, "Quantas
+faturas pendentes existem por regiao?" gave five identical sentences with
+v5. The evaluation gains that question (at most two sentences).
+
 Choosing, writing, answering and checking cost 4 model steps, and a
 repair one more: the default budget is 5 (AL-4h). Owners and admins can
 set 1 to 8.
