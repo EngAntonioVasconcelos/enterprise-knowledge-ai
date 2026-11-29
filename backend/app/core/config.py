@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     AGENT_ACTIONS_ENABLED: bool = True
     AGENT_ACTIONS_PER_DAY: int = 20
     AGENT_ACTION_MINUTES: int = 60
+    # Scheduled tasks (ADR-009, Phase 2b): enabled tasks per person, at
+    # most five (the database refuses a sixth).
+    AGENT_TASKS_PER_PERSON: int = 5
     # The check's prompt, chosen with the model: v1 for the small local
     # model, v3 for a larger hosted one (Phase 8).
     RELEVANCE_PROMPT_VERSION: str = "v1"

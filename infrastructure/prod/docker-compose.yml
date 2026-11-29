@@ -113,6 +113,15 @@ services:
       DATABASE_CONNECTOR_ALLOWED_INTERNAL_HOSTS: '["demo-sales"]'
     networks: [default, demo]
 
+  # Runs scheduled tasks as their owners (ADR-009, Phase 2b): the API's
+  # runtime login and settings, acting as a person only for the tasks
+  # app_private.claim_due_task hands out. It loads the search models the
+  # first time a task runs.
+  scheduler:
+    <<: *backend
+    command: ["python", "-m", "scripts.run_tasks", "--watch"]
+    environment: *api_env
+
   # The only process that queries customer databases, read-only (AL-4).
   data-gateway:
     <<: *backend

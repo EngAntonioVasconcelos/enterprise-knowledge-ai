@@ -131,19 +131,20 @@ then answers exactly as the API does for that person.
 
 ### Rules
 
-- **Creating, changing or deleting a schedule is a confirmed action**
-  (kind `schedule_task`), offered under a checked answer. The schedule
-  (daily or weekly, day and hour, the person's time zone) is chosen by the
-  person in the interface and validated by the code, never written by the
-  model.
+- **Only the person creates, pauses or deletes a schedule**, with a form
+  under a checked answer and the Tasks page; nothing is sent until they
+  press the button. A task is their own question asked as themselves, so
+  it needs no proposal of the agent: the model never creates or changes
+  one. The schedule (daily or weekly, day and hour, the person's time
+  zone) is validated by the code and set again by the database.
 - **Runs only read.** A run asks the stored question and keeps the answer,
   its sources or rows, in `task_runs`, private to the owner. A run never
   proposes or performs another action.
 - **Limits.** At most `AGENT_TASKS_PER_PERSON` (5) enabled tasks per
   person, at most one run per task a day, and the off switch
   `AGENT_ACTIONS_ENABLED` stops every run.
-- **A task stops by itself** when its owner leaves the organization or
-  loses the role, and the owner is told the next time they sign in.
+- **A task stops by itself** when its owner leaves the organization; the
+  Tasks page says why it stopped.
 - **Retention.** Runs follow the organization's history setting: with no
   history kept, only the latest run of each task is kept.
 
