@@ -153,7 +153,7 @@ class Settings(BaseSettings):
     # use the meanings written in the catalog and say which rows a total
     # counted (AL23). Measured with scripts/evaluate_data_answers.py.
     DATA_QUERY_PROMPT_VERSION: str = "v3"
-    DATA_ANSWER_PROMPT_VERSION: str = "v5"
+    DATA_ANSWER_PROMPT_VERSION: str = "v6"
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

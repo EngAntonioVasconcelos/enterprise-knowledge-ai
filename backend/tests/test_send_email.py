@@ -258,6 +258,9 @@ def test_the_sender_writes_as_one_person_in_portuguese():
     assert email_compose.singular(text, "pt") == (
         "Aguardo a vossa resposta. Venho por este meio pedir. Agrade\u00e7o e fico a aguardar."
     )
+    assert email_compose.singular("Vimos informar que h\u00e1 11.", "pt") == "Venho informar que h\u00e1 11."
+    # "vimos" alone may be "we saw": it stays.
+    assert email_compose.singular("Vimos o relat\u00f3rio.", "pt") == "Vimos o relat\u00f3rio."
     # Other words and other languages stay as they are.
     assert email_compose.singular("para que possamos marcar", "pt") == "para que possamos marcar"
     assert email_compose.singular("Aguardamos", "fr") == "Aguardamos"

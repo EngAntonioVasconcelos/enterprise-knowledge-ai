@@ -45,6 +45,8 @@ class Question:
     names: list[str] = field(default_factory=list)
     # "data": from the database; "documents": not from it; "none": no answer.
     source: str = "data"
+    # At most this many sentences: rows with the same value said once (v6).
+    max_sentences: int | None = None
 
 
 QUESTIONS = [
@@ -64,6 +66,13 @@ QUESTIONS = [
     Question("Quantos clientes particulares temos no Algarve?", expected=[{"2"}]),
     Question("Quanto fatur\u00e1mos em setembro?", expected=[{"91602.65"}]),  # 97211.08 counts the cancelled
     Question("Quantas faturas foram anuladas em novembro?", expected=[{"2"}]),
+    Question(
+        "Quantas faturas pendentes existem por regi\u00e3o?",
+        # 11 in each of the five regions: one sentence, not one per region.
+        expected=[{"11"}],
+        names=["Norte", "Centro", "Lisboa", "Alentejo", "Algarve"],
+        max_sentences=2,
+    ),
     Question("Quantos dias de f\u00e9rias tenho por ano?", source="documents"),
     Question("Qual foi a margem de lucro em outubro?", source="none"),
 ]
@@ -127,6 +136,10 @@ def correct(question: Question, result) -> bool:
         {n.replace(".", "") for n in variant} <= found for variant in question.expected
     ):
         return False
+    if question.max_sentences is not None:
+        sentences = [part for part in re.split(r"(?<=[.!?])\s+", result.answer.strip()) if part]
+        if len(sentences) > question.max_sentences:
+            return False
     return all(name in result.answer for name in question.names)
 
 

@@ -379,6 +379,12 @@ def parse(completion: str, fallback_subject: str) -> tuple[str, str]:
 # these forms become the singular, keeping the capital letter.
 SINGULAR_PT = {
     "vimos por este meio": "venho por este meio",
+    "vimos informar": "venho informar",
+    "vimos comunicar": "venho comunicar",
+    "vimos pedir": "venho pedir",
+    "vimos solicitar": "venho solicitar",
+    "vimos propor": "venho propor",
+    "vimos lembrar": "venho lembrar",
     "estamos dispon\u00edveis": "estou dispon\u00edvel",
     "estamos \u00e0 disposi\u00e7\u00e3o": "estou \u00e0 disposi\u00e7\u00e3o",
     "ficamos a aguardar": "fico a aguardar",
