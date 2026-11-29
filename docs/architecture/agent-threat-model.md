@@ -43,6 +43,13 @@ that the defences hold anyway.
   untrusted text to say yes. It is one defence among others, not a
   guarantee.
 
+## Actions (Phase 2)
+
+The agent that acts (saving a report, scheduled tasks, e-mail) only
+proposes; a person confirms each action. Its threats and defences are in
+[ADR-009](ADR-009-agent-actions.md), and they join this table as each
+action ships.
+
 ## Rules for changes
 
 - A change to a prompt of the data tool is measured with
