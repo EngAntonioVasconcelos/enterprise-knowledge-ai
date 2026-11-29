@@ -65,7 +65,10 @@ application allows `https://DOMAIN/auth/callback` (callback),
 
 `sslip.io` turns the address into a name (`92-6-167-96.sslip.io` is
 92.6.167.96), so Let's Encrypt can issue a certificate without buying a
-domain. A real domain later only changes `EKA_DOMAIN`.
+domain; the demo started that way. Moving to `eka-assistant.com` (29 Nov
+2026) changed only `EKA_DOMAIN`, after adding the new address to Auth0
+(callback, logout, web origin) and to the Google OAuth client (redirect
+URI and authorized domain), and checking the DNS before the switch.
 
 The API and the worker never download a model while they serve requests
 (`local_files_only`), so the two search models are downloaded once into the
@@ -190,22 +193,29 @@ older ones and alerts after 90 days. To see what it does:
 
     docker compose logs --tail 20 scheduler
 
-## E-mail (ADR-009, Phases 2c and 2d)
+## Domain and e-mail (ADR-009, Phases 2c and 2d)
 
-"Email it to me" is built and off in production (`AGENT_EMAIL_ENABLED`
-defaults to false here): a provider only delivers mail from a domain whose
-DNS proves it may send (SPF, DKIM), and the demo's sslip.io address is not
-ours. To turn it on:
+The site runs on `eka-assistant.com` (Cloudflare Registrar, DNS only, so
+Caddy obtains the certificate). E-mail leaves through Brevo (EU, SMTP, free
+plan: 300 e-mails a day), with the domain authenticated by four DNS records
+Brevo gives: `brevo-code` (TXT), two DKIM CNAMEs (`brevo1._domainkey`,
+`brevo2._domainkey`, DNS only) and DMARC (`_dmarc`, `p=none` to start).
 
-1. A domain of our own, pointed at the server.
-2. An account with an EU provider that speaks SMTP (Brevo, Scaleway TEM),
-   with the domain authenticated by the DNS records it gives.
-3. In `.env`: `EMAIL_SENDER=smtp`, `SMTP_HOST`, `SMTP_PORT`,
-   `SMTP_USERNAME`, `SMTP_PASSWORD`, `EMAIL_FROM` (an address of the
-   domain) and `AGENT_EMAIL_ENABLED=true`.
-4. The outbox dispatcher as a service (`scripts.send_outbox_emails
-   --watch`, with `MAILER_DATABASE_URL`): it is not in this file yet, so
-   no e-mail leaves before the provider is set.
+The `mailer` service sends the outbox (invitations and agent e-mails) with
+`scripts.send_outbox_emails --watch`, as `eka_mailer_login`, which may only
+switch to `eka_mailer`. It is off unless `.env` turns it on, so nothing is
+sent without a provider. To turn it on:
+
+1. Count what is waiting, before anything is sent (expired e-mails are
+   cancelled, never sent):
+
+       docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT kind, count(*) FROM email_outbox WHERE sent_at IS NULL AND cancelled_at IS NULL AND expires_at > now() GROUP BY kind"'
+
+2. In `.env`: `SMTP_USERNAME` and `SMTP_PASSWORD` (the SMTP key from Brevo,
+   SMTP & API), `EMAIL_FROM` (for example `EKA <no-reply@eka-assistant.com>`),
+   `COMPOSE_PROFILES=mail` and, for "Send through EKA", `AGENT_EMAIL_ENABLED=true`.
+3. `docker compose up -d`, then `docker compose logs --tail 20 mailer`:
+   each batch logs `outbox: {'sent': n, 'failed': n, 'cancelled': n}`.
 
 Phase 2d (migration b6d4f8a2c5e7): the agent writes an e-mail for a
 purpose and the person chooses the recipients. Without a provider, "Open in
