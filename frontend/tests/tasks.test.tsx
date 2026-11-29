@@ -115,4 +115,17 @@ describe("scheduled tasks", () => {
     );
     expect(loaders.markRead).toHaveBeenCalledWith(ORG);
   });
+
+  it("asks for alerts again only for another organization, not when the page renders again", async () => {
+    const first = { load: vi.fn().mockResolvedValue({ alerts: [], unread: 0 }), markRead: vi.fn() };
+    const { rerender } = render(<AlertsBell fallback={ORG} loaders={first} />);
+    await waitFor(() => expect(first.load).toHaveBeenCalledTimes(1));
+    // A new render brings new functions: the bell must not ask again (it did, without end).
+    const second = { load: vi.fn().mockResolvedValue({ alerts: [], unread: 0 }), markRead: vi.fn() };
+    rerender(<AlertsBell fallback={ORG} loaders={second} />);
+    rerender(<AlertsBell fallback={ORG} loaders={{ ...second }} />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(first.load).toHaveBeenCalledTimes(1);
+    expect(second.load).not.toHaveBeenCalled();
+  });
 });

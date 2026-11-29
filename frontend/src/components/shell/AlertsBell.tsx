@@ -4,7 +4,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/i18n/client";
 import type { Alert } from "@/lib/api-types";
@@ -16,23 +16,62 @@ export type AlertLoaders = {
 
 const EVERY_MS = 60_000;
 
+// Through this app's own route (/api/alerts), never a server action: see
+// that route for why.
+export const fetchLoaders: AlertLoaders = {
+  async load(organizationId) {
+    try {
+      const response = await fetch(`/api/alerts?org=${encodeURIComponent(organizationId)}`, { cache: "no-store" });
+      return response.ok ? ((await response.json()) as { alerts: Alert[]; unread: number }) : null;
+    } catch {
+      return null;
+    }
+  },
+  async markRead(organizationId) {
+    try {
+      await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ organizationId }),
+      });
+    } catch {
+      // Read again on the next refresh.
+    }
+  },
+};
+
 /**
  * The person's alerts (ADR-009, Phase 2b): a task ran or failed. Each says
  * what happened and where; the answer opens in Tasks, with the person's
  * permissions at that moment.
  */
-export function AlertsBell({ fallback, loaders, tone = "light" }: { fallback: string | null; loaders: AlertLoaders; tone?: "light" | "dark" }) {
+export function AlertsBell({
+  fallback,
+  loaders = fetchLoaders,
+  tone = "light",
+}: {
+  fallback: string | null;
+  loaders?: AlertLoaders;
+  tone?: "light" | "dark";
+}) {
   const { locale, t: all } = useI18n();
   const t = all.alerts;
   const organizationId = useSearchParams().get("org") ?? fallback;
   const [state, setState] = useState<{ alerts: Alert[]; unread: number }>({ alerts: [], unread: 0 });
 
-  // Asked now and every minute; a late answer from another organization is dropped.
+  // The latest loaders, without asking again when the page renders again.
+  const current = useRef(loaders);
+  useEffect(() => {
+    current.current = loaders;
+  }, [loaders]);
+
+  // Asked now and every minute, and again only for another organization; a
+  // late answer from the previous one is dropped.
   useEffect(() => {
     if (!organizationId) return;
     let live = true;
     const load = () =>
-      loaders.load(organizationId).then((loaded) => {
+      current.current.load(organizationId).then((loaded) => {
         if (live && loaded) setState(loaded);
       });
     void load();
@@ -41,14 +80,14 @@ export function AlertsBell({ fallback, loaders, tone = "light" }: { fallback: st
       live = false;
       window.clearInterval(timer);
     };
-  }, [organizationId, loaders]);
+  }, [organizationId]);
 
   if (!organizationId) return null;
 
   const opened = (open: boolean) => {
     if (open && state.unread) {
       setState((current) => ({ ...current, unread: 0 }));
-      void loaders.markRead(organizationId);
+      void current.current.markRead(organizationId);
     }
   };
   const label = state.unread ? `${t.label}, ${state.unread} ${t.unread}` : t.label;
