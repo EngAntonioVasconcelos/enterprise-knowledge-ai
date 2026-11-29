@@ -178,6 +178,18 @@ provider; the documents and the database stay on the server. Ollama keeps
 running: removing the four lines brings the local model back, and its
 memory use keeps the instance above Oracle's idle threshold.
 
+## Scheduled tasks (ADR-009, Phase 2b)
+
+The `scheduler` service runs the questions people asked to have asked
+again, as their owners, and leaves them an alert. It has the API's runtime
+login and settings, and acts as a person only for the tasks
+`app_private.claim_due_task` hands out. `AGENT_ACTIONS_ENABLED=false` in
+`.env` stops every run; `AGENT_TASKS_PER_PERSON` (5) caps enabled tasks per
+person. Runs follow the organization's history setting; the worker deletes
+older ones and alerts after 90 days. To see what it does:
+
+    docker compose logs --tail 20 scheduler
+
 ## Security (Phase 10b)
 
 - Questions per person: `QUESTIONS_PER_HOUR` (20) and `QUESTIONS_PER_DAY`

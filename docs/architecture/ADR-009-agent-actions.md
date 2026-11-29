@@ -73,7 +73,7 @@ so a double click or a retried request runs the action once.
 
 | Phase | Action | Needs |
 |---|---|---|
-| 2a | `save_report`: the verified answer and its sources as a private document, searchable by its author | Only what exists (uploads, indexing) |
+| 2a | `save_report`: the verified answer and its sources as a private document of its author, kept in Documents but never a source of answers (it repeats one) | Only what exists (uploads, indexing) |
 | 2b | Scheduled tasks: a question run on a schedule as its owner, results on a Tasks page, alerts in the product; creating the schedule is a confirmed action, each run only reads | A scheduler service with the runtime login (see Phase 2b below) |
 | 2c | `email_me`: a draft the person may edit, sent to their own address | An e-mail provider in production (a decision for later) |
 | 2d | E-mail to colleagues chosen from the members, after checking each may open the sources | 2c |
@@ -131,19 +131,20 @@ then answers exactly as the API does for that person.
 
 ### Rules
 
-- **Creating, changing or deleting a schedule is a confirmed action**
-  (kind `schedule_task`), offered under a checked answer. The schedule
-  (daily or weekly, day and hour, the person's time zone) is chosen by the
-  person in the interface and validated by the code, never written by the
-  model.
+- **Only the person creates, pauses or deletes a schedule**, with a form
+  under a checked answer and the Tasks page; nothing is sent until they
+  press the button. A task is their own question asked as themselves, so
+  it needs no proposal of the agent: the model never creates or changes
+  one. The schedule (daily or weekly, day and hour, the person's time
+  zone) is validated by the code and set again by the database.
 - **Runs only read.** A run asks the stored question and keeps the answer,
   its sources or rows, in `task_runs`, private to the owner. A run never
   proposes or performs another action.
 - **Limits.** At most `AGENT_TASKS_PER_PERSON` (5) enabled tasks per
   person, at most one run per task a day, and the off switch
   `AGENT_ACTIONS_ENABLED` stops every run.
-- **A task stops by itself** when its owner leaves the organization or
-  loses the role, and the owner is told the next time they sign in.
+- **A task stops by itself** when its owner leaves the organization; the
+  Tasks page says why it stopped.
 - **Retention.** Runs follow the organization's history setting: with no
   history kept, only the latest run of each task is kept.
 

@@ -67,6 +67,7 @@ def create_upload(
     storage: ObjectStorage | None = None,
     uploader_role: str | None = None,
     readers: list[uuid.UUID] | None = None,
+    purpose: str = "file",
 ) -> FileUpload:
     if connection.provider != "file_upload":
         raise NotAnUploadConnectionError(
@@ -131,6 +132,7 @@ def create_upload(
         sha256=hashlib.sha256(data).hexdigest(),
         original_object_key=stored.key,
         visibility=visibility,
+        purpose=purpose,
         status="active",
     )
     db.add(upload)

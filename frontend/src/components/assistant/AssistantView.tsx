@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnswerEvidence, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
 import { Composer } from "@/components/assistant/Composer";
 import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
+import { type CreateTask, ScheduleAction } from "@/components/assistant/ScheduleAction";
 import { useI18n } from "@/i18n/client";
 import { type Answer, type AnswerErrorKind, errorKindFromStatus, type HistoryItem } from "@/lib/api-types";
 
@@ -49,6 +50,7 @@ export function AssistantView({
   firstName = null,
   recent = [],
   decideAction,
+  createTask,
 }: {
   organizationId: string;
   organizationName: string;
@@ -60,6 +62,8 @@ export function AssistantView({
   recent?: HistoryItem[];
   /** Confirms or cancels an action offered under an answer (ADR-009). */
   decideAction?: DecideAction;
+  /** Asks a checked answer's question again on a schedule (ADR-009, Phase 2b). */
+  createTask?: CreateTask;
 }) {
   const { locale, t: all } = useI18n();
   const t = all.assistant;
@@ -156,6 +160,15 @@ export function AssistantView({
                     organizationId={organizationId}
                     action={state.answer.action}
                     decide={decideAction}
+                  />
+                ) : null}
+                {createTask && state.answer.verified && !state.answer.abstained ? (
+                  <ScheduleAction
+                    key={`schedule-${state.answer.question}`}
+                    organizationId={organizationId}
+                    question={state.answer.question}
+                    language={state.answer.language ?? locale.slice(0, 2)}
+                    create={createTask}
                   />
                 ) : null}
               </>

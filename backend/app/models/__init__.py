@@ -1,5 +1,6 @@
 ﻿from app.models.answer_event import AnswerEvent
 from app.models.agent_action import AgentAction
+from app.models.agent_task import AgentTask, Notification, TaskRun
 from app.models.audit_event import AuditEvent
 from app.models.authentication_identity import AuthenticationIdentity
 from app.models.background_job import BackgroundJob
@@ -42,4 +43,7 @@ __all__ = [
     "QuestionHistory",
     "AnswerEvent",
     "AgentAction",
+    "AgentTask",
+    "TaskRun",
+    "Notification",
 ]

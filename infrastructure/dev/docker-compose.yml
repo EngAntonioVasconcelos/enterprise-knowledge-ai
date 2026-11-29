@@ -91,6 +91,22 @@ services:
       - ../../backend:/app/backend
     restart: unless-stopped
 
+  # Scheduled tasks (profile tasks, ADR-009 Phase 2b): runs due tasks as
+  # their owners. Its own profile, because a third copy of the search
+  # models may not fit the Docker VM; to run what is due once instead:
+  # docker compose run --rm api python -m scripts.run_tasks
+  scheduler:
+    profiles: ["tasks"]
+    image: eka-backend:dev
+    build:
+      context: ../../backend
+    command: ["python", "-m", "scripts.run_tasks", "--watch"]
+    volumes:
+      - ../../backend:/app/backend
+    environment:
+      DATA_GATEWAY_URL: http://data-gateway:8100
+    restart: unless-stopped
+
   # The web app (profile app). Auth0 settings come from frontend/.env.local
   # (never committed). See docs/development/frontend.md.
   frontend:

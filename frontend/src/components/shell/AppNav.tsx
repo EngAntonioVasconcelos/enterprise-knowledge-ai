@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarClock,
   ChartColumn,
   FileText,
   History,
@@ -43,6 +44,7 @@ export function AppNav({
     { href: "/assistente", label: t.nav.assistant, icon: MessageSquareText },
     { href: "/documentos", label: t.nav.documents, icon: FileText },
     { href: "/historico", label: t.nav.history, icon: History },
+    { href: "/tarefas", label: t.nav.tasks, icon: CalendarClock },
   ];
   const admin: Item[] = manages
     ? [
