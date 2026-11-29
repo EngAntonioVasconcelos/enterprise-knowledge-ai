@@ -25,6 +25,13 @@ def main() -> int:
 
     logging.basicConfig(level=logging.INFO)
     engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+    if arguments.watch:
+        # A quiet log then means "nothing was due", never "not running".
+        logging.info(
+            "scheduler: started, checking every %.0f s (tasks %s)",
+            arguments.interval,
+            "on" if settings.AGENT_ACTIONS_ENABLED else "off",
+        )
     while True:
         if settings.AGENT_ACTIONS_ENABLED:
             ran = run_due(engine)
