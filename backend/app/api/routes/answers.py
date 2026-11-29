@@ -9,12 +9,14 @@ from sqlalchemy.orm import Session
 from app.api.dependencies.authorization import require_roles
 from app.db.session import get_db
 from app.models.membership import OrganizationMembership
+from app.schemas.action import ActionProposalResponse
 from app.schemas.answer import (
     AnswerDataResponse,
     AnswerRequest,
     AnswerResponse,
     AnswerSourceResponse,
 )
+from app.services.action_service import propose_report
 from app.services.answer_service import AgentLimits, ToolRecorder, answer_question, gap_reason
 from app.services.dashboard_service import record_event
 from app.services.data_tool import data_tool_for
@@ -84,9 +86,52 @@ def answer(
         timings_ms=result.timings_ms,
         data=_data(result),
     )
+    response.action = _offer_report(db, member, response)
     _keep_in_history(db, member, response)
     _count_for_dashboard(db, member, response, gap_reason(result))
     return response
+
+
+def _offer_report(
+    db: Session, member: OrganizationMembership, response: AnswerResponse
+) -> ActionProposalResponse | None:
+    """Offers to keep a checked answer as a private report (ADR-009). Only
+    what passed the checks is offered: the answer, its cited sources, its
+    rows. A failure here never costs the person their answer."""
+    if response.abstained or not response.verified:
+        return None
+    data = response.data.model_dump(mode="json") if response.data else None
+    if data:
+        data = {key: data[key] for key in ("connection_name", "sql", "columns", "rows", "truncated")}
+    try:
+        action = propose_report(
+            db,
+            organization_id=member.organization_id,
+            user_id=member.user_id,
+            role=member.role,
+            question=response.question,
+            answer=response.answer,
+            language=response.language,
+            sources=[
+                {
+                    "number": source.number,
+                    "title": source.title,
+                    "heading": source.heading,
+                    "snippet": source.snippet,
+                }
+                for source in response.sources
+                if source.cited
+            ],
+            data=data,
+        )
+        if action is None:
+            return None
+        db.commit()
+    except SQLAlchemyError as error:
+        db.rollback()
+        logger.warning("report not offered: %s", type(error).__name__)
+        return None
+    return ActionProposalResponse.model_validate(action)
 
 
 def _data(result) -> AnswerDataResponse | None:

@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.services.action_service import purge as purge_actions
 from app.services.dashboard_service import purge_old_events
 from app.services.history_service import purge_expired
 from app.services.worker import WORKER_ROLE, run_once
@@ -33,6 +34,8 @@ def purge_questions(engine) -> int:
         removed = purge_expired(db)
         # Dashboard counts older than a year go too.
         purge_old_events(db)
+        # Expired proposals of the agent and finished ones after 30 days.
+        purge_actions(db)
         db.commit()
     return removed
 

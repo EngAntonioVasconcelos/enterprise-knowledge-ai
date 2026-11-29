@@ -110,6 +110,11 @@ class Settings(BaseSettings):
     # the model for everyone (Phase 10b).
     QUESTIONS_PER_HOUR: int = 20
     QUESTIONS_PER_DAY: int = 100
+    # Actions the agent proposes and a person confirms (ADR-009): off
+    # switch, how many one person may run a day, how long a proposal waits.
+    AGENT_ACTIONS_ENABLED: bool = True
+    AGENT_ACTIONS_PER_DAY: int = 20
+    AGENT_ACTION_MINUTES: int = 60
     # The check's prompt, chosen with the model: v1 for the small local
     # model, v3 for a larger hosted one (Phase 8).
     RELEVANCE_PROMPT_VERSION: str = "v1"
