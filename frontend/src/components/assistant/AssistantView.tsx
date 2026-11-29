@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AnswerEvidence, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
 import { Composer } from "@/components/assistant/Composer";
+import { EmailAction } from "@/components/assistant/EmailAction";
 import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
 import { type CreateTask, ScheduleAction } from "@/components/assistant/ScheduleAction";
 import { useI18n } from "@/i18n/client";
@@ -162,15 +163,25 @@ export function AssistantView({
                     decide={decideAction}
                   />
                 ) : null}
-                {createTask && state.answer.verified && !state.answer.abstained ? (
-                  <ScheduleAction
-                    key={`schedule-${state.answer.question}`}
-                    organizationId={organizationId}
-                    question={state.answer.question}
-                    language={state.answer.language ?? locale.slice(0, 2)}
-                    create={createTask}
-                  />
-                ) : null}
+                <div>
+                  {createTask && state.answer.verified && !state.answer.abstained ? (
+                    <ScheduleAction
+                      key={`schedule-${state.answer.question}`}
+                      organizationId={organizationId}
+                      question={state.answer.question}
+                      language={state.answer.language ?? locale.slice(0, 2)}
+                      create={createTask}
+                    />
+                  ) : null}
+                  {state.answer.email_action && decideAction ? (
+                    <EmailAction
+                      key={state.answer.email_action.id}
+                      organizationId={organizationId}
+                      action={state.answer.email_action}
+                      send={decideAction}
+                    />
+                  ) : null}
+                </div>
               </>
             ) : null}
             {state.status === "failed" ? <Failure kind={state.kind} onRetry={() => ask(state.question)} /> : null}

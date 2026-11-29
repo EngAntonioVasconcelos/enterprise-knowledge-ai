@@ -12,13 +12,15 @@ import unicodedata
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import DomainError, NotFoundError, TooManyRequestsError
+from app.core.errors import DomainError, InvalidInputError, NotFoundError, TooManyRequestsError
 from app.models.agent_action import AgentAction
 from app.models.data_connection import DataConnection
+from app.models.email_outbox import EmailOutbox
+from app.models.user import User
 from app.services.upload_service import create_upload
 
 
@@ -30,6 +32,8 @@ LANGUAGES = ("pt", "en", "fr")
 
 LABELS = {
     "pt": {
+        "email_preview": "Enviar para {email}: \u00ab{title}\u00bb, com {sources}.",
+        "email_footer": "Enviado pelo Enterprise Knowledge AI a {date}, a teu pedido, a partir de uma resposta verificada.",
         "preview": "Guardar como relat\u00f3rio privado \u00ab{title}\u00bb, com {sources}. "
         "S\u00f3 tu o v\u00eas.",
         "one": "1 fonte",
@@ -44,6 +48,8 @@ LABELS = {
         "no_place": "Esta organiza\u00e7\u00e3o ainda n\u00e3o tem onde guardar ficheiros.",
     },
     "en": {
+        "email_preview": "Send to {email}: \u201c{title}\u201d, with {sources}.",
+        "email_footer": "Sent by Enterprise Knowledge AI on {date}, at your request, from a verified answer.",
         "preview": "Save as a private report \u201c{title}\u201d, with {sources}. "
         "Only you can see it.",
         "one": "1 source",
@@ -58,6 +64,8 @@ LABELS = {
         "no_place": "This organization has no place to keep files yet.",
     },
     "fr": {
+        "email_preview": "Envoyer \u00e0 {email} : \u00ab {title} \u00bb, avec {sources}.",
+        "email_footer": "Envoy\u00e9 par Enterprise Knowledge AI le {date}, \u00e0 votre demande, \u00e0 partir d\u2019une r\u00e9ponse v\u00e9rifi\u00e9e.",
         "preview": "Enregistrer comme rapport priv\u00e9 \u00ab {title} \u00bb, avec {sources}. "
         "Vous seul le voyez.",
         "one": "1 source",
@@ -136,6 +144,33 @@ def render_report(arguments: dict, today: date) -> str:
     return "\n".join(lines)
 
 
+MAX_SUBJECT_CHARS = 200
+MAX_BODY_CHARS = 20000
+
+
+def render_email(arguments: dict, today: date) -> str:
+    """The e-mail as plain text: the answer, its sources or rows, the
+    question, and that it was sent at the person's request."""
+    labels = _labels(arguments.get("language", "pt"))
+    lines = [arguments["answer"].strip(), ""]
+    for source in arguments.get("sources") or []:
+        where = source["title"] + (f", {source['heading']}" if source.get("heading") else "")
+        lines.append(f"[{source['number']}] {where}: {' '.join(source['snippet'].split())}")
+    data = arguments.get("data")
+    if data:
+        lines += ["", f"{labels['data']}: {data['connection_name']}"]
+        lines.append(" | ".join(_cell(c) for c in data["columns"]))
+        lines += [" | ".join(_cell(v) for v in row) for row in data["rows"][:MAX_DATA_ROWS]]
+    lines += [
+        "",
+        f"{labels['question']}: {arguments['question']}",
+        "",
+        "--",
+        labels["email_footer"].format(date=f"{today:%d/%m/%Y}"),
+    ]
+    return "\n".join(lines)
+
+
 def _upload_place(db: Session, organization_id: uuid.UUID) -> DataConnection | None:
     return db.scalar(
         select(DataConnection)
@@ -195,6 +230,71 @@ def propose_report(
     return action
 
 
+def propose_email(
+    db: Session,
+    *,
+    organization_id: uuid.UUID,
+    user_id: uuid.UUID,
+    question: str,
+    answer: str,
+    language: str,
+    sources: list[dict],
+    data: dict | None = None,
+) -> AgentAction | None:
+    """Offers to e-mail a checked answer to the person themselves (Phase
+    2c). The recipient is their own address, read here, never written by the
+    model or a document; the person may edit the draft before sending."""
+    if not settings.AGENT_ACTIONS_ENABLED or not settings.AGENT_EMAIL_ENABLED:
+        return None
+    email = db.scalar(select(User.email).where(User.id == user_id))
+    if not email:
+        return None
+    language = language if language in LANGUAGES else "pt"
+    labels = _labels(language)
+    now = _now()
+    title = report_title(question, now.date())
+    count = len(sources) + (1 if data else 0)
+    counted = labels["one"] if count == 1 else labels["many"].format(n=count)
+    arguments = {
+        "title": title,
+        "question": question.strip(),
+        "answer": answer,
+        "language": language,
+        "sources": sources,
+        "data": data,
+    }
+    action = AgentAction(
+        organization_id=organization_id,
+        user_id=user_id,
+        kind="email_me",
+        status="proposed",
+        arguments={
+            "recipient": email,
+            "subject": title[:MAX_SUBJECT_CHARS],
+            "body": render_email(arguments, now.date())[:MAX_BODY_CHARS],
+            "language": language,
+        },
+        preview=labels["email_preview"].format(email=email, title=title, sources=counted)[:300],
+        created_at=now,
+        expires_at=now + timedelta(minutes=settings.AGENT_ACTION_MINUTES),
+    )
+    db.add(action)
+    db.flush()
+    return action
+
+
+def draft_of(action: AgentAction) -> dict | None:
+    """The editable draft of a proposed e-mail; the recipient is shown, not edited."""
+    if action.kind != "email_me" or action.status != "proposed":
+        return None
+    arguments = action.arguments or {}
+    return {
+        "recipient": arguments.get("recipient", ""),
+        "subject": arguments.get("subject", ""),
+        "body": arguments.get("body", ""),
+    }
+
+
 def _get(db: Session, organization_id: uuid.UUID, action_id: uuid.UUID) -> AgentAction:
     # Row-level security hides other people's proposals: not found.
     action = db.scalar(
@@ -242,8 +342,11 @@ def confirm(
     user_id: uuid.UUID,
     user_email: str,
     role: str,
+    subject: str | None = None,
+    body: str | None = None,
 ) -> AgentAction:
-    """Runs a proposal once. Confirming again returns what happened."""
+    """Runs a proposal once. Confirming again returns what happened. For an
+    e-mail, `subject` and `body` are the person's edits of the draft."""
     action = _get(db, organization_id, action_id)
     if action.status != "proposed":
         return action
@@ -257,8 +360,19 @@ def confirm(
     if _done_today(db, user_id) >= settings.AGENT_ACTIONS_PER_DAY:
         raise TooManyRequestsError("Too many actions today", retry_after=3600)
     arguments = dict(action.arguments)
+    if action.kind == "email_me":
+        if subject is not None:
+            arguments["subject"] = " ".join(subject.split())
+        if body is not None:
+            arguments["body"] = body.strip()
+        if not 1 <= len(arguments.get("subject", "")) <= MAX_SUBJECT_CHARS:
+            raise InvalidInputError("the subject must have from 1 to 200 characters")
+        if not 1 <= len(arguments.get("body", "")) <= MAX_BODY_CHARS:
+            raise InvalidInputError("the message must have from 1 to 20000 characters")
     if not _move(db, action, "proposed", status="confirmed", decided_at=now):
         return action
+    if action.kind == "email_me":
+        return _send_email(db, action, arguments, now)
 
     try:
         with db.begin_nested():
@@ -297,6 +411,34 @@ def confirm(
         arguments={},
         finished_at=_now(),
     )
+    return action
+
+
+def _send_email(db: Session, action: AgentAction, arguments: dict, now: datetime) -> AgentAction:
+    """Puts the e-mail in the outbox, to the person's own address; the
+    database accepts it only for this confirmed action, once. The outbox
+    dispatcher sends it."""
+    try:
+        with db.begin_nested():
+            db.execute(
+                insert(EmailOutbox).values(
+                    organization_id=action.organization_id,
+                    kind="agent_email",
+                    reference_id=action.id,
+                    recipient=arguments["recipient"],
+                    subject=arguments["subject"],
+                    body=arguments["body"],
+                    created_at=now,
+                    expires_at=now + timedelta(days=1),
+                )
+            )
+    except Exception as error:  # refused by the database: never sent
+        _move(
+            db, action, "confirmed", status="failed",
+            error=type(error).__name__[:300], arguments={}, finished_at=_now(),
+        )
+        return action
+    _move(db, action, "confirmed", status="done", arguments={}, finished_at=_now())
     return action
 
 

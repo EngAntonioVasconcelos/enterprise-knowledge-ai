@@ -16,7 +16,7 @@ from app.schemas.answer import (
     AnswerResponse,
     AnswerSourceResponse,
 )
-from app.services.action_service import propose_report
+from app.services.action_service import draft_of, propose_email, propose_report
 from app.services.answer_service import AgentLimits, ToolRecorder, answer_question, gap_reason
 from app.services.dashboard_service import record_event
 from app.services.data_tool import data_tool_for
@@ -87,6 +87,7 @@ def answer(
         data=_data(result),
     )
     response.action = _offer_report(db, member, response)
+    response.email_action = _offer_email(db, member, response)
     _keep_in_history(db, member, response)
     _count_for_dashboard(db, member, response, gap_reason(result))
     return response
@@ -132,6 +133,53 @@ def _offer_report(
         logger.warning("report not offered: %s", type(error).__name__)
         return None
     return ActionProposalResponse.model_validate(action)
+
+
+def _evidence(response: AnswerResponse) -> tuple[list[dict], dict | None]:
+    data = response.data.model_dump(mode="json") if response.data else None
+    if data:
+        data = {key: data[key] for key in ("connection_name", "sql", "columns", "rows", "truncated")}
+    sources = [
+        {"number": s.number, "title": s.title, "heading": s.heading, "snippet": s.snippet}
+        for s in response.sources
+        if s.cited
+    ]
+    return sources, data
+
+
+def _offer_email(
+    db: Session, member: OrganizationMembership, response: AnswerResponse
+) -> ActionProposalResponse | None:
+    """Offers to e-mail a checked answer to the person themselves (Phase
+    2c). A failure here never costs the person their answer."""
+    if response.abstained or not response.verified:
+        return None
+    sources, data = _evidence(response)
+    try:
+        action = propose_email(
+            db,
+            organization_id=member.organization_id,
+            user_id=member.user_id,
+            question=response.question,
+            answer=response.answer,
+            language=response.language,
+            sources=sources,
+            data=data,
+        )
+        if action is None:
+            return None
+        db.commit()
+    except SQLAlchemyError as error:
+        db.rollback()
+        logger.warning("e-mail not offered: %s", type(error).__name__)
+        return None
+    return ActionProposalResponse(
+        id=action.id,
+        kind=action.kind,
+        preview=action.preview,
+        expires_at=action.expires_at,
+        draft=draft_of(action),
+    )
 
 
 def _data(result) -> AnswerDataResponse | None:

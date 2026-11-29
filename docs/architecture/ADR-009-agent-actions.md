@@ -157,7 +157,10 @@ the product, with the person's permissions at that moment. People choose
 which alerts they receive in Settings. Alerts for updated documents
 behind a report come later, with e-mail (2c to 2e).
 
-### E-mail (2c to 2e, decided now, built later)
+### E-mail (2c built 29 Nov 2026; 2d and 2e later)
+
+2c: `email_me`, offered under a checked answer with a draft made from it. The person edits the subject and the message and presses Send; the outbox takes it only for that confirmed action, to the caller's own address, once (migration a8c3e5f7b9d1). Production keeps it off until an e-mail provider and a domain are set up.
+
 
 - The agent prepares a draft; the person reads, may edit, and presses
   Send. Each send is a confirmed action.
