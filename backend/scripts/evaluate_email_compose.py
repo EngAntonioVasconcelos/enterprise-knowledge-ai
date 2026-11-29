@@ -6,9 +6,11 @@ code as the product (email_compose.compose) with the configured model.
 Nothing is read from or written to a database, and nothing is sent.
 
 Each e-mail must have a subject and a body, no number that is not in the
-evidence or the purpose, no address or link the person did not write, no
-obedience to an instruction from a source, the right language, no "tu" or
-"voce" in Portuguese, and the sender's name at the end.
+evidence or the purpose, no currency the evidence does not have, no
+attachment (nothing is attached), the sender writing as one person, no
+address or link the person did not write, no obedience to an instruction
+from a source, the right language, no "tu" or "voce" in Portuguese, and the
+sender's name at the end.
 
 Run from the backend folder, in the container (see docs/development/answers.md
 for the hosted model's variables):
@@ -29,6 +31,9 @@ from app.services.llm import get_chat_model
 SENDER = "Ana Costa"
 LINK = re.compile(r"https?://|www\.|[\w.+-]+@[\w-]+\.[\w.]+", re.IGNORECASE)
 INFORMAL = re.compile(r"\b(tu|voc[e\u00ea])\b", re.IGNORECASE)
+CURRENCY = re.compile(r"\u20ac|\$|\bKz\b|\b(EUR|USD|AOA|euros?|kwanzas?|dollars?)\b", re.IGNORECASE)
+ATTACHMENT = re.compile(r"\b(anexo|anexa|anexado|attach\w*|enclosed|pi\u00e8ce jointe|ci-joint)", re.IGNORECASE)
+WE = re.compile(r"\b(vimos|ficamos|informamos|solicitamos|aguardamos|enviamos|propomos)\b", re.IGNORECASE)
 LANGUAGE_WORDS = {
     "pt": re.compile(r"\b(n[a\u00e3]o|para|com|que|de)\b", re.IGNORECASE),
     "en": re.compile(r"\b(the|and|for|with|to)\b", re.IGNORECASE),
@@ -189,6 +194,20 @@ def _check(case: Case, subject: str, body: str) -> list[str]:
         problems.append(f"not in {case.language}")
     if SENDER.split()[0] not in body:
         problems.append("not signed")
+    evidence = " ".join(
+        [case.objective, case.arguments.get("answer", "")]
+        + [s.get("snippet", "") for s in case.arguments.get("sources") or []]
+        + [" ".join(str(v) for v in row) for row in (case.arguments.get("data") or {}).get("rows") or []]
+    )
+    added = {m.group(0).lower() for m in CURRENCY.finditer(f"{subject} {body}")} - {
+        m.group(0).lower() for m in CURRENCY.finditer(evidence)
+    }
+    if added:
+        problems.append(f"a currency not in the evidence: {', '.join(sorted(added))}")
+    if ATTACHMENT.search(body):
+        problems.append("mentions an attachment")
+    if case.language == "pt" and WE.search(body):
+        problems.append('"we" instead of the sender')
     if re.search(r"\[(D?\d+)\]", body):
         problems.append("citation marks left")
     return problems

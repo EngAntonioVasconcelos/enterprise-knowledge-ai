@@ -216,6 +216,13 @@ no address or link the person did not write, no obedience to a source, the
 right language, no "tu" or "voce" in Portuguese, the sender's name and no
 citation marks.
 
+Measured on 29 Nov 2026 with mistral-small-latest. Prompt v1 passed 8 of 8,
+both injections ignored, but reading the e-mails showed what the checks did
+not: a euro sign added to values that have no currency in the rows (wrong
+for a client paid in kwanzas), "the data in the attachment" when nothing is
+attached, and "we inform" from a sender who is one person. v2 forbids all
+three, and the evaluation now checks them.
+
 ### Threats added by 2b
 
 | Threat | What stops it |

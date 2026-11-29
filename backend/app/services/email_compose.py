@@ -40,7 +40,9 @@ from app.services.prompts import load_prompt
 
 
 PROMPT_NAME = "email_compose"
-PROMPT_VERSION = "v1"
+# v2 (29 Nov 2026): no added currency or unit, no attachment, the first
+# person singular; measured with scripts/evaluate_email_compose.py.
+PROMPT_VERSION = "v2"
 TONES = ("formal", "neutral", "friendly")
 MAX_OBJECTIVE_CHARS = 500
 MAX_TOKENS = 700
