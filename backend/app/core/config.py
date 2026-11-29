@@ -121,6 +121,8 @@ class Settings(BaseSettings):
     # E-mail a checked answer to oneself (ADR-009, Phase 2c). Off in
     # production until an e-mail provider and a domain are set up.
     AGENT_EMAIL_ENABLED: bool = True
+    # Phase 2d: people chosen by the person, at most this many per e-mail.
+    AGENT_EMAIL_MAX_RECIPIENTS: int = 3
     # EMAIL_SENDER=smtp: any SMTP provider (Brevo, Scaleway TEM...).
     SMTP_HOST: str | None = None
     SMTP_PORT: int = 587

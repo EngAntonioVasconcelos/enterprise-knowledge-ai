@@ -313,6 +313,10 @@ is never written to a file:
 
 `-e LLM_API_KEY` without a value takes it from the shell's environment.
 
+The e-mails the agent writes (ADR-009, Phase 2d) are measured the same way,
+with `-m scripts.evaluate_email_compose` (eight cases, two with an
+instruction hidden in a source; `--show` prints every e-mail).
+
 Measured on 28 Nov 2026 with mistral-small-latest. With the prompts tuned
 for gemma3:4b (answer v3, relevance v1), the held-out questions gave 16 of
 31 correct, 0 wrong: the drafts were right, but 15 answers came in another

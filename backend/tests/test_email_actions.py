@@ -44,7 +44,9 @@ def test_the_draft_goes_to_the_persons_own_address(client, db_session, monkeypat
     action = _ask(client, monkeypatch, organization)
     owner = db_session.get(AgentAction, uuid.UUID(action["id"])).user_id
     email = db_session.get(User, owner).email
-    assert action["kind"] == "email_me"
+    assert action["kind"] == "send_email"
+    assert action["draft"]["recipients"] == [email]
+    assert action["draft"]["can_compose"] is True
     assert action["draft"]["recipient"] == email
     assert email in action["preview"]
     assert "Tens 25 dias uteis [1]." in action["draft"]["body"]
@@ -85,6 +87,19 @@ def test_an_empty_subject_is_refused(client, db_session, monkeypatch, organizati
     assert db_session.scalars(select(EmailOutbox)).all() == []
 
 
-def test_e_mail_can_be_turned_off(client, monkeypatch, organization):
+def test_with_sending_off_the_draft_opens_only_in_the_persons_e_mail(
+    client, db_session, monkeypatch, organization
+):
     monkeypatch.setattr(settings, "AGENT_EMAIL_ENABLED", False)
+    action = _ask(client, monkeypatch, organization)
+    assert action["draft"]["can_send"] is False
+    refused = _confirm(client, organization, action["id"], body="Ola")
+    assert refused.status_code == 400
+    opened = _confirm(client, organization, action["id"], body="Ola", via="mailto")
+    assert opened.json()["status"] == "done"
+    assert db_session.scalars(select(EmailOutbox)).all() == []
+
+
+def test_actions_off_offer_no_e_mail(client, monkeypatch, organization):
+    monkeypatch.setattr(settings, "AGENT_ACTIONS_ENABLED", False)
     assert _ask(client, monkeypatch, organization) is None

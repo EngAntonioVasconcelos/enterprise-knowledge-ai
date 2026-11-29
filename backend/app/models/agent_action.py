@@ -24,7 +24,7 @@ class AgentAction(Base):
     # The JSON shape, size and status change checks are PostgreSQL-only
     # and live in the migration.
     __table_args__ = (
-        CheckConstraint("kind IN ('save_report', 'email_me')", name="ck_agent_actions_kind"),
+        CheckConstraint("kind IN ('save_report', 'email_me', 'send_email')", name="ck_agent_actions_kind"),
         CheckConstraint(
             "status IN ('proposed', 'confirmed', 'done', 'failed', "
             "'cancelled', 'expired')",

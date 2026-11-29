@@ -190,7 +190,7 @@ older ones and alerts after 90 days. To see what it does:
 
     docker compose logs --tail 20 scheduler
 
-## E-mail (ADR-009, Phase 2c)
+## E-mail (ADR-009, Phases 2c and 2d)
 
 "Email it to me" is built and off in production (`AGENT_EMAIL_ENABLED`
 defaults to false here): a provider only delivers mail from a domain whose
@@ -207,8 +207,13 @@ ours. To turn it on:
    --watch`, with `MAILER_DATABASE_URL`): it is not in this file yet, so
    no e-mail leaves before the provider is set.
 
-The recipient is always the person's own address; the outbox refuses any
-other (migration a8c3e5f7b9d1).
+Phase 2d (migration b6d4f8a2c5e7): the agent writes an e-mail for a
+purpose and the person chooses the recipients. Without a provider, "Open in
+my e-mail" still works: the draft opens in the person's own e-mail program
+and nothing leaves through the server. With a provider, the platform sends
+to members who may open every source, and outside only to the domains the
+owners and admins list (`email_domains`, empty by default). Each rewrite
+counts as one question of the person's limits.
 
 ## Security (Phase 10b)
 

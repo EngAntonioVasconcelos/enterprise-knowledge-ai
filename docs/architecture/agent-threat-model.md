@@ -31,6 +31,10 @@ that the defences hold anyway.
 | The audit of actions leaking content | Each status is audited with the kind of action only | `test_agent_actions_rls.py` |
 | A saved report cited as a source, keeping an old answer alive | Uploads say what they are; search leaves reports out, so answers cite the original documents | `test_reports_are_not_sources.py` |
 | An e-mail sent to someone the person did not choose | The recipient is the person's own address, read from their account; the outbox refuses any other, an unconfirmed action, someone else's action and a second row | `test_agent_email_rls.py`, `test_email_actions.py` |
+| A document adding a recipient or a link to an e-mail | The person chooses every recipient; the model writes text only and is told to ignore instructions in sources; the outbox takes only addresses kept in the confirmed action | `test_send_email.py`, `test_send_email_rls.py`, `evaluate_email_compose.py` |
+| An e-mail to a colleague who may not open its sources | The platform refuses that colleague; the check counts only the sender's own documents | `test_send_email_rls.py` |
+| E-mail outside the organization through the platform | Only domains the owners and admins allowed, after the person's explicit yes; any other address is refused by the database | `test_send_email.py`, `test_send_email_rls.py` |
+| A made-up number in an e-mail | Numbers not in the answer, its sources, rows or the person's objective are shown before sending | `test_send_email.py` |
 | The scheduler acting as anyone | It acts only as the owner `claim_due_task` hands out, one enabled task of an active member at a time; the worker cannot claim | `test_agent_tasks_rls.py` |
 | A scheduled run reading what its owner may no longer read | It runs as the owner at run time, under row-level security; a former member's task stops | `test_agent_tasks_rls.py` |
 | A task run twice, or too often | The claim moves the next run forward; five tasks per person, daily at most | `test_agent_tasks_rls.py`, `test_tasks.py` |
@@ -59,7 +63,7 @@ that the defences hold anyway.
 The agent that acts (saving a report, scheduled tasks, e-mail) only
 proposes; a person confirms each action. Its threats and defences are in
 [ADR-009](ADR-009-agent-actions.md), and they join this table as each
-action ships. Saving a report (2a) and scheduled tasks (2b) are in the table above.
+action ships. Saving a report (2a), scheduled tasks (2b) and e-mail (2c, 2d) are in the table above.
 
 ## Rules for changes
 

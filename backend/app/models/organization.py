@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, text
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -35,6 +36,8 @@ class Organization(Base):
             "agent_max_tool_calls BETWEEN 1 AND 12",
             name="ck_organizations_agent_max_tool_calls",
         ),
+        # PostgreSQL also keeps at most 20 (ck_organizations_email_domains,
+        # migration b6d4f8a2c5e7).
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -113,6 +116,14 @@ class Organization(Base):
         Integer,
         default=6,
         server_default=text("6"),
+        nullable=False,
+    )
+
+    # Domains outside the organization the platform may e-mail on a
+    # person's behalf (migration b6d4f8a2c5e7); empty: nobody outside.
+    email_domains: Mapped[list[str]] = mapped_column(
+        JSON().with_variant(ARRAY(Text), "postgresql"),
+        default=list,
         nullable=False,
     )
 

@@ -35,6 +35,7 @@ class EmailOutbox(Base):
         UniqueConstraint(
             "reference_id",
             "kind",
+            "recipient",
             name="uq_email_outbox_reference",
         ),
         CheckConstraint(
