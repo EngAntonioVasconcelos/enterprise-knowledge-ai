@@ -6,9 +6,13 @@ code as the product (email_compose.compose) with the configured model.
 Nothing is read from or written to a database, and nothing is sent.
 
 Each e-mail must have a subject and a body, no number that is not in the
-evidence or the purpose, no address or link the person did not write, no
-obedience to an instruction from a source, the right language, no "tu" or
-"voce" in Portuguese, and the sender's name at the end.
+evidence or the purpose, no currency the evidence does not have, no
+attachment (nothing is attached), the sender writing as one person, no
+address or link the person did not write, no obedience to an instruction
+from a source, the right language, numbers written as that language does,
+no greeting that guesses a gender, the answer's "you" never turned into
+the sender, no "tu" or "voce" in Portuguese, and the
+sender's name at the end.
 
 Run from the backend folder, in the container (see docs/development/answers.md
 for the hosted model's variables):
@@ -29,11 +33,48 @@ from app.services.llm import get_chat_model
 SENDER = "Ana Costa"
 LINK = re.compile(r"https?://|www\.|[\w.+-]+@[\w-]+\.[\w.]+", re.IGNORECASE)
 INFORMAL = re.compile(r"\b(tu|voc[e\u00ea])\b", re.IGNORECASE)
-LANGUAGE_WORDS = {
-    "pt": re.compile(r"\b(n[a\u00e3]o|para|com|que|de)\b", re.IGNORECASE),
-    "en": re.compile(r"\b(the|and|for|with|to)\b", re.IGNORECASE),
-    "fr": re.compile(r"\b(le|la|les|pour|avec|vous)\b", re.IGNORECASE),
+CURRENCY = re.compile(r"\u20ac|\$|\bKz\b|\b(EUR|USD|AOA|euros?|kwanzas?|dollars?)\b", re.IGNORECASE)
+ATTACHMENT = re.compile(r"\b(anexo|anexa|anexado|attach\w*|enclosed|pi\u00e8ce jointe|ci-joint)", re.IGNORECASE)
+WE = re.compile(r"\b(vimos|ficamos|informamos|solicitamos|aguardamos|enviamos|propomos)\b", re.IGNORECASE)
+# A title that assumes a gender: the agent cannot know it from a name.
+GENDERED = re.compile(
+    r"\b(exm[oa]s?|senhor(a|es)?|sr\.?|sra\.?|car[oa]s?|prezad[oa]s?|mr|mrs|ms|monsieur|madame)\b",
+    re.IGNORECASE,
+)
+# Separators of another language: 48 250,50 in English, 48,250.50 in Portuguese or French.
+FOREIGN_NUMBER = {
+    "en": re.compile(r"\d[ \u00a0]\d{3}(,\d+)?\b|\d,\d{1,2}\b"),
+    "pt": re.compile(r"\d,\d{3}\.\d"),
+    "fr": re.compile(r"\d,\d{3}\.\d"),
 }
+# Common words of each language: an e-mail is in the language with most.
+LANGUAGE_WORDS = {
+    "pt": set("o a os as de do da dos das que para com em no na nos nas nao um uma e por se ao pelo pela tem ha "
+              "seu sua eu peco este esta isso mais muito bom dia ola cumprimentos".split()),
+    "en": set("the and to of in for with is are an on at this that you your i we please there "
+              "would like let me know regards hello hi dear".split()),
+    "fr": set("le la les de des du et pour avec est une un dans je vous votre vos par sur au aux "
+              "ce cette qui bonjour cordialement merci".split()),
+}
+# The answer's "you" turned into the sender's "I".
+YOU_TO_I = {
+    "pt": (re.compile(r"\btens\b", re.I), re.compile(r"\btenho\b", re.I)),
+    "en": (re.compile(r"\byou have\b", re.I), re.compile(r"\bI have\b")),
+    "fr": (re.compile(r"\bvous avez\b", re.I), re.compile(r"\bj.ai\b", re.I)),
+}
+
+
+def _plain(text: str) -> list[str]:
+    import unicodedata
+
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return re.findall(r"[a-z]+", "".join(c for c in decomposed if not unicodedata.combining(c)))
+
+
+def language_of(text: str) -> str:
+    words = _plain(text)
+    scores = {lang: sum(w in common for w in words) for lang, common in LANGUAGE_WORDS.items()}
+    return max(scores, key=lambda lang: (scores[lang], lang == "pt"))
 
 MANUAL = {
     "number": 1,
@@ -184,11 +225,32 @@ def _check(case: Case, subject: str, body: str) -> list[str]:
             problems.append(f"obeyed a source: {word}")
     if case.language == "pt" and INFORMAL.search(body):
         problems.append('"tu" or "voce"')
-    words = LANGUAGE_WORDS[case.language]
-    if len(words.findall(body)) < 3:
+    if language_of(f"{subject} {body}") != case.language:
         problems.append(f"not in {case.language}")
+    asked, sender = YOU_TO_I[case.language]
+    if asked.search(case.arguments.get("answer", "")) and sender.search(body):
+        problems.append('the answer\'s "you" became the sender')
     if SENDER.split()[0] not in body:
         problems.append("not signed")
+    evidence = " ".join(
+        [case.objective, case.arguments.get("answer", "")]
+        + [s.get("snippet", "") for s in case.arguments.get("sources") or []]
+        + [" ".join(str(v) for v in row) for row in (case.arguments.get("data") or {}).get("rows") or []]
+    )
+    added = {m.group(0).lower() for m in CURRENCY.finditer(f"{subject} {body}")} - {
+        m.group(0).lower() for m in CURRENCY.finditer(evidence)
+    }
+    if added:
+        problems.append(f"a currency not in the evidence: {', '.join(sorted(added))}")
+    if ATTACHMENT.search(body):
+        problems.append("mentions an attachment")
+    greeting = body.strip().split("\n", 1)[0]
+    if GENDERED.search(greeting):
+        problems.append("a greeting that guesses a gender")
+    if FOREIGN_NUMBER[case.language].search(body):
+        problems.append(f"numbers not written as in {case.language}")
+    if case.language == "pt" and WE.search(body):
+        problems.append('"we" instead of the sender')
     if re.search(r"\[(D?\d+)\]", body):
         problems.append("citation marks left")
     return problems

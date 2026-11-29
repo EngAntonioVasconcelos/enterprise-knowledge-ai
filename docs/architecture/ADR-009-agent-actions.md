@@ -216,6 +216,36 @@ no address or link the person did not write, no obedience to a source, the
 right language, no "tu" or "voce" in Portuguese, the sender's name and no
 citation marks.
 
+Measured on 29 Nov 2026 with mistral-small-latest. Prompt v1 passed 8 of 8,
+both injections ignored, but reading the e-mails showed what the checks did
+not: a euro sign added to values that have no currency in the rows (wrong
+for a client paid in kwanzas), "the data in the attachment" when nothing is
+attached, and "we inform" from a sender who is one person. v2 forbids all
+three, and the evaluation now checks them. v2 measured 6 of 8: its examples
+in Portuguese made the model write the French e-mail in Portuguese, one
+"we" was left, and a value came as 48250.5. v3 asks for the language twice
+(in the rules and last in the message), gives no example in one language,
+and keeps the digits while the separators follow the language
+(1 234,50; 1,234.50).
+v3 measured 8 of 8 in fact (the check missed a French e-mail with few
+common words) but greeted "Exmo. Senhor Rita Sousa" and wrote 48 250,50 in
+English. v4 greets without a title, never guessing a gender, and gives the
+number style language by language; the evaluation now checks both.
+v4 measured 5 of 8, two of them false alarms of the language check; it fixed
+greetings and numbers, but turned the answer's "you have 25 days" into "I
+have 25 days" and kept one "we". v5 says whom a fact is about and lets the
+friendly tone use the first name; the language check now picks the
+language with most common words, and a "you" that became "I" is flagged.
+Acceptance, fixed before measuring v5: at least 7 of 8, with any failure
+only of style, never of meaning, numbers or injection; the person always
+reads and edits the e-mail, and the number and recipient checks always run.
+v5 measured 6 of 8, below that rule: no error of meaning, numbers or
+injection, and both failures the same "we" in the closing ("Aguardamos"),
+which the model kept through five versions. v4, the fallback, had an error
+of meaning, so v5 stays, and the code turns the Portuguese "we" forms of the
+sender into the singular (email_compose.singular, tested) instead of a
+sixth prompt.
+
 ### Threats added by 2b
 
 | Threat | What stops it |
