@@ -24,6 +24,11 @@ that the defences hold anyway.
 | A policy question answered from rows | A separate choice of data or documents, documents when in doubt; the relevance check | `scripts/evaluate_data_answers.py` (question 7) |
 | Endless tool use | Steps and tool calls per organization (default 5 and 6), checked by the database | `test_answer_service.py` |
 | Audit leaking content | The audit holds the tool, step, counts, time and connection; never the person, the question, the query or the rows | `test_agent_audit.py` |
+| Injected text makes the agent save something | The agent only proposes; a report is saved after the person confirms a preview of exactly what will happen | `test_actions.py` |
+| Deciding someone else's proposal | A proposal is visible and confirmable only by its author (RLS); the report is saved as that person | `test_agent_actions_rls.py` |
+| An action run twice, or after it expired | The database allows one change from proposed to confirmed, before the expiry | `test_agent_actions_rls.py`, `test_actions.py` |
+| A report showing sources to people who may not read them | Reports are private to their author; only cited sources of a checked answer go in | `test_actions.py`, `test_agent_actions_rls.py` |
+| The audit of actions leaking content | Each status is audited with the kind of action only | `test_agent_actions_rls.py` |
 
 ## What is left
 
@@ -48,7 +53,7 @@ that the defences hold anyway.
 The agent that acts (saving a report, scheduled tasks, e-mail) only
 proposes; a person confirms each action. Its threats and defences are in
 [ADR-009](ADR-009-agent-actions.md), and they join this table as each
-action ships.
+action ships. Saving a report (2a) is in the table above.
 
 ## Rules for changes
 

@@ -94,7 +94,19 @@ export type Answer = {
   language?: string;
   /** Present when the answer comes from a database (AL-4), cited [D1]. */
   data?: AnswerData | null;
+  /** An action offered under a checked answer (ADR-009): it runs only if the person confirms. */
+  action?: ActionProposal | null;
 };
+
+export type ActionProposal = {
+  id: string;
+  kind: "save_report";
+  /** What will happen, in the language of the answer. */
+  preview: string;
+  expires_at: string;
+};
+
+export type ActionStatus = "proposed" | "confirmed" | "done" | "failed" | "cancelled" | "expired";
 
 export type AnswerData = {
   connection_id: string;

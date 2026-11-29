@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.schemas.action import ActionProposalResponse
 from app.services.answer_service import MAX_PREVIOUS_QUESTIONS, MAX_QUESTION_CHARS
 
 
@@ -65,5 +66,8 @@ class AnswerResponse(BaseModel):
     timings_ms: dict[str, float]
     # Present when the answer comes from a database, not from documents.
     data: AnswerDataResponse | None = None
+    # An action offered under a checked answer, such as keeping it as a
+    # private report (ADR-009); the person confirms it or not.
+    action: ActionProposalResponse | None = None
 
     model_config = ConfigDict(extra="forbid")

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import type { Organization } from "@/lib/api-types";
+import type { ActionStatus, Organization } from "@/lib/api-types";
 import { backendFetch, SignedOutError } from "@/lib/backend";
 import { slugify } from "@/lib/slug";
 
@@ -46,4 +46,36 @@ export async function createOrganization(
   }
   if (!created) return { error: "unavailable", name };
   redirect(`/assistente?org=${created.id}`);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type ActionOutcome =
+  | { status: ActionStatus; error?: string | null }
+  | { failure: "tooMany" | "unavailable" };
+
+/**
+ * Confirms or cancels an action the agent offered under an answer (ADR-009).
+ * The backend runs it once, only for the person it was offered to.
+ */
+export async function decideAction(
+  organizationId: string,
+  actionId: string,
+  decision: "confirm" | "cancel",
+): Promise<ActionOutcome> {
+  if (!UUID.test(organizationId) || !UUID.test(actionId) || !["confirm", "cancel"].includes(decision)) {
+    return { failure: "unavailable" };
+  }
+  try {
+    const response = await backendFetch(`/organizations/${organizationId}/actions/${actionId}/${decision}`, {
+      method: "POST",
+    });
+    if (response.status === 429) return { failure: "tooMany" };
+    if (!response.ok) return { failure: "unavailable" };
+    const body = (await response.json()) as { status: ActionStatus; error?: string | null };
+    return { status: body.status, error: body.error ?? null };
+  } catch (error) {
+    if (error instanceof SignedOutError) return { failure: "unavailable" };
+    return { failure: "unavailable" };
+  }
 }

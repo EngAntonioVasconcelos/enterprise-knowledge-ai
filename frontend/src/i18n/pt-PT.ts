@@ -93,6 +93,20 @@ export const ptPT = {
     saved: "Idioma alterado",
   },
   assistant: {
+    report: {
+      title: "Guardar como relat\u00f3rio",
+      confirm: "Guardar",
+      cancel: "Agora n\u00e3o",
+      working: "A guardar\u2026",
+      done: "Relat\u00f3rio guardado. S\u00f3 tu o v\u00eas.",
+      open: "Ver em Documentos",
+      cancelled: "N\u00e3o foi guardado.",
+      expired: "Esta proposta expirou. Faz a pergunta outra vez para a guardar.",
+      failed: "N\u00e3o foi poss\u00edvel guardar o relat\u00f3rio.",
+      tooMany: "J\u00e1 guardaste o m\u00e1ximo de relat\u00f3rios de hoje. Tenta amanh\u00e3.",
+      unavailable: "N\u00e3o foi poss\u00edvel contactar o servidor. Tenta outra vez.",
+      note: "Nada \u00e9 guardado sem a tua confirma\u00e7\u00e3o.",
+    },
     evidence: {
       title: "Provas",
       hint: "de onde vem a resposta",

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AnswerEvidence, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
 import { Composer } from "@/components/assistant/Composer";
+import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
 import { useI18n } from "@/i18n/client";
 import { type Answer, type AnswerErrorKind, errorKindFromStatus, type HistoryItem } from "@/lib/api-types";
 
@@ -47,6 +48,7 @@ export function AssistantView({
   initialQuestion = null,
   firstName = null,
   recent = [],
+  decideAction,
 }: {
   organizationId: string;
   organizationName: string;
@@ -56,6 +58,8 @@ export function AssistantView({
   firstName?: string | null;
   /** The person's own latest questions, to pick up where they left off. */
   recent?: HistoryItem[];
+  /** Confirms or cancels an action offered under an answer (ADR-009). */
+  decideAction?: DecideAction;
 }) {
   const { locale, t: all } = useI18n();
   const t = all.assistant;
@@ -144,7 +148,17 @@ export function AssistantView({
             ) : null}
             {state.status === "asking" ? <Pending question={state.question} startedAt={state.startedAt} /> : null}
             {state.status === "answered" ? (
-              <AnswerText answer={state.answer} active={active} onActive={setActive} />
+              <>
+                <AnswerText answer={state.answer} active={active} onActive={setActive} />
+                {state.answer.action && decideAction ? (
+                  <ReportAction
+                    key={state.answer.action.id}
+                    organizationId={organizationId}
+                    action={state.answer.action}
+                    decide={decideAction}
+                  />
+                ) : null}
+              </>
             ) : null}
             {state.status === "failed" ? <Failure kind={state.kind} onRetry={() => ask(state.question)} /> : null}
           </div>

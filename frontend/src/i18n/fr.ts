@@ -94,6 +94,20 @@ export const fr: Messages = {
     saved: "Langue modifi\u00e9e",
   },
   assistant: {
+    report: {
+      title: "Enregistrer comme rapport",
+      confirm: "Enregistrer",
+      cancel: "Pas maintenant",
+      working: "Enregistrement\u2026",
+      done: "Rapport enregistr\u00e9. Vous seul le voyez.",
+      open: "Voir dans Documents",
+      cancelled: "Non enregistr\u00e9.",
+      expired: "Cette proposition a expir\u00e9. Posez la question \u00e0 nouveau pour l\u2019enregistrer.",
+      failed: "Le rapport n\u2019a pas pu \u00eatre enregistr\u00e9.",
+      tooMany: "Vous avez enregistr\u00e9 le maximum de rapports aujourd\u2019hui. R\u00e9essayez demain.",
+      unavailable: "Le serveur est injoignable. R\u00e9essayez.",
+      note: "Rien n\u2019est enregistr\u00e9 sans votre confirmation.",
+    },
     evidence: {
       title: "Preuves",
       hint: "d\u2019o\u00f9 vient la r\u00e9ponse",

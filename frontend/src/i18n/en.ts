@@ -93,6 +93,20 @@ export const en: Messages = {
     saved: "Language changed",
   },
   assistant: {
+    report: {
+      title: "Save as a report",
+      confirm: "Save",
+      cancel: "Not now",
+      working: "Saving\u2026",
+      done: "Report saved. Only you can see it.",
+      open: "Open in Documents",
+      cancelled: "Not saved.",
+      expired: "This offer expired. Ask the question again to save it.",
+      failed: "The report could not be saved.",
+      tooMany: "You saved the most reports allowed today. Try again tomorrow.",
+      unavailable: "The server could not be reached. Try again.",
+      note: "Nothing is saved until you confirm.",
+    },
     evidence: {
       title: "Evidence",
       hint: "where the answer comes from",

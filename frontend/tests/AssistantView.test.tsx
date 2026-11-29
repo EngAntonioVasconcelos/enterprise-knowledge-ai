@@ -65,4 +65,28 @@ describe("AssistantView", () => {
     expect(screen.getByRole("textbox")).toHaveValue("   linha\ndois");
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("offers to keep a checked answer as a report, and asks before saving", async () => {
+    mockFetch(200, {
+      question: "Quantos dias?",
+      answer: "Tens 25 dias [1].",
+      abstained: false,
+      verified: true,
+      sources: [],
+      prompt_id: "p",
+      model: "m",
+      note: null,
+      timings_ms: {},
+      action: { id: "a1", kind: "save_report", preview: "Guardar como relat\u00f3rio privado", expires_at: "x" },
+    });
+    const decide = vi.fn().mockResolvedValue({ status: "done" });
+    render(<AssistantView organizationId={ORG} organizationName="Atlantico" decideAction={decide} />);
+
+    await userEvent.type(screen.getByRole("textbox"), "Quantos dias?{Enter}");
+    expect(await screen.findByRole("region", { name: "Guardar como relat\u00f3rio" })).toBeInTheDocument();
+    expect(decide).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(decide).toHaveBeenCalledWith(ORG, "a1", "confirm");
+  });
 });

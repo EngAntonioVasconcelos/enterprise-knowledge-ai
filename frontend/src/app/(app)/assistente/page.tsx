@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { decideAction } from "@/app/(app)/assistente/actions";
 import { AssistantView } from "@/components/assistant/AssistantView";
 import { CreateOrganization } from "@/components/onboarding/CreateOrganization";
 import { AccessProblem } from "@/components/shell/AccessProblem";
@@ -60,6 +61,7 @@ export default async function AssistantPage({
         initialQuestion={q && q.trim().length <= 500 ? q.trim() : null}
         firstName={typeof firstName === "string" ? firstName : null}
         recent={recent ?? []}
+        decideAction={decideAction}
       />
     </div>
   );
