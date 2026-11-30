@@ -18,7 +18,7 @@ describe("the privacy page", () => {
   it("lists every service that sees personal data, in every language", () => {
     for (const t of [ptPT, en, fr]) {
       const text = t.privacy.sections.flatMap((section) => section.items).join(" ");
-      for (const name of ["Oracle", "Auth0", "Mistral", "Google Drive", "Checkly"]) expect(text).toContain(name);
+      for (const name of ["Oracle", "Auth0", "Mistral", "Google Drive", "Checkly", "Brevo"]) expect(text).toContain(name);
       expect(t.privacy.sections).toHaveLength(ptPT.privacy.sections.length);
     }
   });

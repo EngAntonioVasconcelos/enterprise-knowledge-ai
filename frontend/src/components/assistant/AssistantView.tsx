@@ -272,7 +272,8 @@ function EmptyState({
   recent: HistoryItem[];
   organizationId: string;
 }) {
-  const t = useI18n().t.assistant;
+  const all = useI18n().t;
+  const t = all.assistant;
   const query = `?org=${encodeURIComponent(organizationId)}`;
   return (
     <section className="max-w-[40rem]">
@@ -280,6 +281,9 @@ function EmptyState({
         {firstName ? t.emptyTitleNamed(firstName) : t.emptyTitle}
       </h2>
       <p className="mt-4 font-reading text-answer text-ink-soft text-pretty">{t.emptyBody}</p>
+      <Link href="/guia" className="mt-4 inline-flex text-meta font-medium text-signal-deep underline-offset-4 hover:underline">
+        {all.guide.firstTime}
+      </Link>
       {recent.length ? (
         <div className="mt-10">
           <h3 className="text-meta font-medium text-ink-faint">{t.recentTitle}</h3>
