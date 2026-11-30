@@ -18,6 +18,7 @@ Providers (setting LLM_PROVIDER):
 - none (default): no model; the answer step says it is unavailable.
 """
 
+import logging
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -27,6 +28,11 @@ from typing import Protocol
 import httpx
 
 from app.core.config import settings
+
+# Why a model call failed: the status or the kind of error, never the
+# request, the answer or the key (C1). A 401 means the key was refused, a
+# 429 a rate or spending limit.
+logger = logging.getLogger("eka.llm")
 
 
 EXTRACTIVE_MODEL = "test/extractive"
@@ -94,11 +100,13 @@ class OpenAICompatible:
                 },
             )
         except httpx.HTTPError as exc:
+            logger.warning("model call failed model=%s error=%s", self.model, type(exc).__name__)
             raise LLMUnavailableError(
                 f"the language model could not be reached ({type(exc).__name__})"
             ) from None
         if response.status_code != 200:
             # The body may echo the request; only the status is reported.
+            logger.warning("model call failed model=%s status=%d", self.model, response.status_code)
             raise LLMUnavailableError(
                 f"the language model answered with status {response.status_code}"
             )

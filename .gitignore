@@ -57,3 +57,5 @@ backend/var/
 backup.par
 # The heartbeat link of the uptime monitor (infrastructure/prod/backup.sh).
 backup.heartbeat
+# The heartbeat link of the daily model check (infrastructure/prod/model-check.sh).
+model.heartbeat

@@ -137,6 +137,19 @@ out when the server itself is down:
 - a heartbeat: `backup.sh` calls the URL kept in
   `infrastructure/prod/backup.heartbeat` (chmod 600, ignored by Git) after
   a full backup. When a day passes without it, the monitor sends an e-mail.
+- a second heartbeat for the language model (C2): `model-check.sh` runs
+  `scripts.check_model` in the api container (one tiny call with the
+  production key, no company data) and calls the URL kept in
+  `infrastructure/prod/model.heartbeat` (chmod 600, ignored by Git) only
+  when the model answers. A refused key (401) or a spending limit (429)
+  therefore reaches you by e-mail within a day.
+
+      sh model-check.sh                  # one check now
+      crontab -e                         # 43 6 * * * cd $HOME/eka/infrastructure/prod && sh model-check.sh >> $HOME/eka-backups/model-check.log 2>&1
+
+When a model call fails, the api logs why, never the request or the key:
+
+    docker compose logs api | grep "model call failed"   # status=401, status=429, error=ConnectTimeout
 
 ## The demo's sales database
 
