@@ -1,6 +1,7 @@
 
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,6 +32,7 @@ from app.api.routes.invitations import (
 from app.api.routes.organizations import router as organizations_router
 from app.api.routes.users import router as users_router
 from app.db.session import engine
+from app.services.warmup import start_warm_up
 
 from app.core.config import settings
 
@@ -46,7 +48,16 @@ if not _measurements.handlers:
     _measurements.setLevel(logging.INFO)
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # The search models load in the background as the API starts, so the
+    # first question does not wait for them (36 s measured in production).
+    start_warm_up()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Enterprise Knowledge AI",
     description=(
         "Enterprise AI Knowledge Assistant powered by RAG, LLMs and AI Agents."

@@ -73,6 +73,9 @@ services:
     command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     environment: &api_env
       DATABASE_URL: postgresql+psycopg://eka_runtime:${EKA_RUNTIME_PASSWORD}@postgres:5432/eka
+      # Load the search models as the API starts, not on the first
+      # question (36 s measured, AL52e). Only the API's startup uses it.
+      EKA_WARM_UP: "1"
       CORS_ORIGINS: '["https://${EKA_DOMAIN}"]'
       FRONTEND_BASE_URL: https://${EKA_DOMAIN}
       OIDC_ISSUER: ${OIDC_ISSUER}

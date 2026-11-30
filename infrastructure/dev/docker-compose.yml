@@ -59,6 +59,8 @@ services:
     environment:
       # The agent's data tool goes through the data gateway (AL-4).
       DATA_GATEWAY_URL: http://data-gateway:8100
+      # Load the search models as the API starts (AL52e).
+      EKA_WARM_UP: "1"
 
   # The data gateway (profile app, AL-4): the only process that queries
   # customer databases, read-only, for the agent. It holds what the worker
