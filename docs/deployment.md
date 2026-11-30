@@ -280,3 +280,20 @@ of a fixed text, no company data. The log shows it:
 `INFO:eka.warmup:warm-up ms={'embeddings': ..., 'reranker': ...}`. Health
 checks answer during the load; a question asked in those seconds waits for
 the same models, as before.
+
+## The demo organization for testers (C3)
+
+`scripts.seed_demo_organization` creates "Atlantico Logistica (demo)"
+(slug `atlantico-demo`), owned by the account whose e-mail you give: the
+invented company of the measurements, 15 ordinary documents in the source
+"Ficheiros enviados" (everyone in the organization) and the 2 confidential
+ones in "Confidencial (so administradores)", whose scope lets in only
+owners and admins. Testers join as members: they never see the
+confidential documents, and asking about them shows the honest "no safe
+answer". The files go through the upload service, so the worker reads them
+like any upload. Running it again adds only what is missing.
+
+After a backup, in `infrastructure/prod`:
+
+    docker compose --profile setup run --rm migrate python -m scripts.seed_demo_organization --production --owner-email YOUR_SIGN_IN_EMAIL
+    docker compose --profile setup run --rm migrate python -m scripts.create_demo_connection --production --organization atlantico-demo
