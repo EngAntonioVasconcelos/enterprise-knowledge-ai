@@ -21,7 +21,10 @@ function callback(query: string) {
   return GET(new Request(`http://localhost:3000/connections/google/callback?${query}`));
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("the Google callback", () => {
   it("reads where the signed state points, and nothing else", () => {
@@ -40,6 +43,13 @@ describe("the Google callback", () => {
     expect(init.body).toBe(JSON.stringify({ code: "abc", state: STATE }));
     expect(fetchMock.mock.calls[1]?.[0]).toContain(`/connections/${DRIVE}/sync`);
     expect(response.headers.get("location")).toBe(`http://localhost:3000/documentos?org=${ORG}&google=connected`);
+  });
+
+  it("goes back to the public address, not the container's own", async () => {
+    vi.stubEnv("APP_BASE_URL", "https://eka-assistant.com");
+    backend(200, 202);
+    const response = await GET(new Request(`http://0.0.0.0:3000/connections/google/callback?code=abc&state=${STATE}`));
+    expect(response.headers.get("location")).toBe(`https://eka-assistant.com/documentos?org=${ORG}&google=connected`);
   });
 
   it("says when the person cancelled at Google", async () => {

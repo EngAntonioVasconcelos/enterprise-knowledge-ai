@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { auth0 } from "@/lib/auth0";
 import { contentSecurityPolicy, newNonce } from "@/lib/csp";
+import { publicUrl } from "@/lib/public-url";
 
 const INVITATION_PAGE = "/invitations/accept";
 // The privacy notice is for anyone, before or after signing in.
@@ -50,7 +51,7 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ detail: "signed out" }, { status: 401 });
     }
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(publicUrl("/", request.url));
   }
   return response;
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { backendFetch } from "@/lib/backend";
+import { publicUrl } from "@/lib/public-url";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
   const params = url.searchParams;
   const target = stateTarget(params.get("state") ?? "");
   const back = (outcome: string, organizationId?: string) => {
-    const next = new URL("/documentos", url);
+    const next = publicUrl("/documentos", url);
     if (organizationId) next.searchParams.set("org", organizationId);
     next.searchParams.set("google", outcome);
     return NextResponse.redirect(next);
