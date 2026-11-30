@@ -336,3 +336,27 @@ With a data gateway configured and a database the person may use, the
 agent can answer from rows instead of documents, cited as `[D1]`, with
 the same rules: numbers must be in the rows, the relevance check runs, and
 nothing unchecked is shown. See `data-gateway.md`.
+
+## More in the cited documents (AL52)
+
+Under an answer, "Mais nos documentos citados" lists up to four other
+sections of the documents the answer cites, taken from the passages the
+assistant already read and shows in the evidence: one per heading, never a
+heading the answer cites. A click opens the document page at that passage
+(`GET .../documents/{id}/page?passage=<chunk id>`): the excerpt starts there
+and the passage is marked. The passage must belong to the current version
+of a document the caller may open (row-level security as for the page); any
+other id shows the start of the document.
+
+There is no model here, on purpose. Suggested questions written by the
+model were measured first (branch `feat/follow-up-suggestions`,
+`scripts/evaluate_follow_ups.py`, mistral-small):
+
+| Prompt | Questions | Per checked answer | Answered and on the subject |
+|---|---|---|---|
+| follow_up_v1 (question and answer) | 10 | 3.0 | 20% |
+| follow_up_v2 (+ every passage shown) | 10 | 1.5 | 67% of 6, some off the subject |
+| follow_up_v3 (+ passages of the cited documents) | 30 | 1.0 | 40%, some only rephrasing the question |
+
+Target was 60%. A suggestion that ends in "no safe answer" costs more trust
+than it gives, so the feature stays off until a measured version passes.

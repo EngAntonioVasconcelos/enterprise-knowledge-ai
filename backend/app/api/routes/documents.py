@@ -77,11 +77,15 @@ def get_readable(
 def page(
     organization_id: uuid.UUID,
     document_id: uuid.UUID,
+    passage: uuid.UUID | None = None,
     member: OrganizationMembership = Depends(MEMBERS),
     db: Session = Depends(get_db),
 ):
-    """One document for its own page: never one the caller cannot open."""
-    found = document_page(db, organization_id=organization_id, document_id=document_id)
+    """One document for its own page: never one the caller cannot open.
+    With ?passage=, from that passage on (AL52)."""
+    found = document_page(
+        db, organization_id=organization_id, document_id=document_id, passage_id=passage
+    )
     # Not found and not allowed look the same: no hint that it exists.
     if found is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")

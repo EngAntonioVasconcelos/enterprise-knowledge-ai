@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 
 import { useI18n } from "@/i18n/client";
 import type { DocumentPage } from "@/lib/api-types";
@@ -15,6 +16,11 @@ export function DocumentPageView({ organizationId, page }: { organizationId: str
   const d = all.documents;
   const back = `/documentos?org=${encodeURIComponent(organizationId)}`;
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "short" });
+  const focused = useRef<HTMLLIElement | null>(null);
+  const fromPassage = Boolean(page?.excerpt.some((passage) => passage.focus));
+  useEffect(() => {
+    focused.current?.scrollIntoView?.({ block: "center" });
+  }, []);
 
   const nav = (
     <nav className="mb-8 text-meta">
@@ -79,12 +85,35 @@ export function DocumentPageView({ organizationId, page }: { organizationId: str
           {t.excerptTitle}
         </h2>
         <p className="mt-1 text-meta text-ink-soft text-pretty">
-          {page.passages ? t.excerptHint(page.passages) : t.noPassages}
+          {fromPassage ? (
+            <>
+              {t.fromPassage}{" "}
+              <Link
+                href={`/documentos/${page.document.id}?org=${encodeURIComponent(organizationId)}`}
+                className="font-medium text-signal underline-offset-4 hover:underline"
+              >
+                {t.fromStart}
+              </Link>
+            </>
+          ) : page.passages ? (
+            t.excerptHint(page.passages)
+          ) : (
+            t.noPassages
+          )}
         </p>
         {page.excerpt.length ? (
           <ol className="mt-6 space-y-6">
             {page.excerpt.map((passage, index) => (
-              <li key={index} className="border-l-2 border-line-strong pl-4">
+              <li
+                key={index}
+                ref={passage.focus ? focused : undefined}
+                aria-current={passage.focus ? "true" : undefined}
+                className={
+                  passage.focus
+                    ? "-ml-4 rounded-r-control border-l-2 border-signal bg-signal-wash py-3 pr-4 pl-6"
+                    : "border-l-2 border-line-strong pl-4"
+                }
+              >
                 {passage.heading ? <p className="text-meta font-medium text-ink-soft">{passage.heading}</p> : null}
                 <p className="mt-1 font-reading text-body leading-relaxed text-ink whitespace-pre-line break-words">
                   {passage.content}

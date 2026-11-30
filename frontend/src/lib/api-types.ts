@@ -288,7 +288,8 @@ export type DocumentPage = {
   document: DocumentItem;
   read_at: string | null;
   passages: number;
-  excerpt: { heading: string | null; content: string }[];
+  /** focus: the passage asked for with ?passage= (AL52). */
+  excerpt: { heading: string | null; content: string; focus?: boolean }[];
   failure: string | null;
 };
 

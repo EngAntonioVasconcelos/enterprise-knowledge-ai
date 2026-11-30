@@ -133,12 +133,13 @@ export const ptPT = {
     saved: "Idioma alterado",
   },
   assistant: {
+    more: { title: "Mais nos documentos citados", hint: "Outras sec\u00e7\u00f5es que o assistente leu. Abrem o documento nessa sec\u00e7\u00e3o." },
     stats: {
       label: "Resumo da resposta",
       time: "Tempo",
       sources: "Fontes citadas",
       rows: "Linhas lidas",
-      passages: "Passagens consultadas",
+      passages: "Passagens lidas",
       seconds: (value: string) => `${value} s`,
       sourcesCount: (count: number) => (count === 1 ? "1 fonte" : `${count} fontes`),
       rowsCount: (count: number) => (count === 1 ? "1 linha lida" : `${count} linhas lidas`),
@@ -407,6 +408,8 @@ export const ptPT = {
     },
   },
   documentPage: {
+    fromPassage: "A mostrar a partir da sec\u00e7\u00e3o escolhida na resposta.",
+    fromStart: "Ver do in\u00edcio",
     back: "Voltar aos documentos",
     missingTitle: "Documento n\u00e3o encontrado",
     missingBody: "Este documento n\u00e3o existe ou n\u00e3o o podes abrir na origem.",
