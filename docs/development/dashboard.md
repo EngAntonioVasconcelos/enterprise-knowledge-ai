@@ -85,3 +85,29 @@ Access (RLS), grants and the one-year purge are those of AK-7.
   `hidden_documents`, never by title.
 
 The Dashboard's "no safe answer" hint links to the Gaps screen.
+
+## Feedback on answers (AL50)
+
+Under an answer, the person who got it says **Useful** or **Not useful**;
+for "not useful", optionally a reason (`wrong`, `incomplete`, `sources`,
+`language`, `other`) and a comment of up to 500 characters. They may change
+it for 7 days. With **share**, and only then, the question and the answer go
+with it, so admins can see what went wrong.
+
+Migration `c3e7a9b1d5f2` adds `answer_feedback`, one row per answer:
+
+- it hangs on the answer's anonymous event: `AnswerResponse.answer_id` is
+  that event's id, and the row goes when the event goes (one year);
+- row-level security lets a person read and change only their own; a
+  trigger checks the answer is of the same organization and at most 7 days
+  old, and that the answer, organization and person never change;
+- owners and admins read it only through
+  `app_private.answer_feedback_report`, which returns the rating, reason,
+  comment, the shared question and answer, and the day, never who.
+
+`POST /organizations/{id}/answers/{answer_id}/feedback` saves it; the
+Dashboard gains `feedback` (useful, not useful, reasons over 30 days) and
+`GET /organizations/{id}/dashboard/feedback` lists the latest 20 comments
+and shared answers. In a small team a day and a comment can still point to
+a person: the form says the feedback goes without the person's name, and
+sharing the question is off by default.

@@ -16,6 +16,29 @@ class DashboardDocument(BaseModel):
     citations: int
 
 
+class FeedbackTotals(BaseModel):
+    """What people said of their answers (AL50): never who."""
+
+    up: int = 0
+    down: int = 0
+    reasons: dict[str, int] = {}
+
+
+class FeedbackComment(BaseModel):
+    rating: str
+    reason: str | None = None
+    comment: str | None = None
+    # Only when the person chose to share them.
+    question: str | None = None
+    answer: str | None = None
+    given_on: date
+
+
+class FeedbackReport(FeedbackTotals):
+    days: int
+    comments: list[FeedbackComment]
+
+
 class Dashboard(BaseModel):
     """Counts for the last 30 days. Never who asked, never what."""
 
@@ -27,6 +50,7 @@ class Dashboard(BaseModel):
     # Only documents the viewer can open.
     top_documents: list[DashboardDocument]
     documents: dict[str, int]
+    feedback: FeedbackTotals = FeedbackTotals()
     members: int
 
 

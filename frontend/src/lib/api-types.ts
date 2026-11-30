@@ -98,6 +98,8 @@ export type Answer = {
   action?: ActionProposal | null;
   /** E-mailing the checked answer, first to the person themselves (Phases 2c, 2d). */
   email_action?: ActionProposal | null;
+  /** The anonymous answer the person can rate (AL50); absent if it was not counted. */
+  answer_id?: string | null;
 };
 
 export type ActionProposal = {
@@ -223,7 +225,25 @@ export type DashboardData = {
   top_documents: { document_id: string; title: string; citations: number }[];
   documents: Record<string, number>;
   members: number;
+  /** Useful or not, last 30 days (AL50). Never who. */
+  feedback?: FeedbackTotals;
 };
+
+export type FeedbackReason = "wrong" | "incomplete" | "sources" | "language" | "other";
+
+export type FeedbackTotals = { up: number; down: number; reasons: Partial<Record<FeedbackReason, number>> };
+
+/** A comment, or a question and answer shared on purpose. Never the person's name. */
+export type FeedbackComment = {
+  rating: "up" | "down";
+  reason: FeedbackReason | null;
+  comment: string | null;
+  question: string | null;
+  answer: string | null;
+  given_on: string;
+};
+
+export type FeedbackReport = FeedbackTotals & { days: number; comments: FeedbackComment[] };
 
 export type GapReason = "no_sources" | "not_found" | "checks" | "not_relevant";
 

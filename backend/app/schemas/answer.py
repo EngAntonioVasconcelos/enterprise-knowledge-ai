@@ -71,5 +71,27 @@ class AnswerResponse(BaseModel):
     action: ActionProposalResponse | None = None
     # E-mailing the checked answer to the person themselves (Phase 2c).
     email_action: ActionProposalResponse | None = None
+    # The answer's anonymous event: the person rates it with it (AL50).
+    answer_id: uuid.UUID | None = None
 
     model_config = ConfigDict(extra="forbid")
+
+
+class AnswerFeedbackRequest(BaseModel):
+    """Useful or not; for "not", why and a comment. The question and the
+    answer reach the admins only with share (AL50)."""
+
+    rating: Literal["up", "down"]
+    reason: Literal["wrong", "incomplete", "sources", "language", "other"] | None = None
+    comment: str | None = Field(default=None, max_length=500)
+    share: bool = False
+    question: str | None = Field(default=None, max_length=500)
+    answer: str | None = Field(default=None, max_length=4000)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class AnswerFeedbackResponse(BaseModel):
+    rating: str
+    reason: str | None = None
+    shared: bool = False

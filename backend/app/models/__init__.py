@@ -1,4 +1,5 @@
 ﻿from app.models.answer_event import AnswerEvent
+from app.models.answer_feedback import AnswerFeedback
 from app.models.agent_action import AgentAction
 from app.models.agent_task import AgentTask, Notification, TaskRun
 from app.models.audit_event import AuditEvent
@@ -42,6 +43,7 @@ __all__ = [
     "DocumentChunk",
     "QuestionHistory",
     "AnswerEvent",
+    "AnswerFeedback",
     "AgentAction",
     "AgentTask",
     "TaskRun",

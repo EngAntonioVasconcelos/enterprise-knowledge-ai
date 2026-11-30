@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useI18n } from "@/i18n/client";
-import type { DashboardData } from "@/lib/api-types";
+import type { DashboardData, FeedbackReason, FeedbackReport } from "@/lib/api-types";
 
 // Answered and "no safe answer": signal and amber, checked for colour
 // blindness against the page (dataviz validator, adjacent pair).
@@ -12,7 +12,16 @@ const ANSWERED = "var(--color-signal)";
 const UNANSWERED = "#c07a1a";
 
 /** The last 30 days in numbers. Never who asked, never what. */
-export function DashboardView({ organizationId, data }: { organizationId: string; data: DashboardData }) {
+export function DashboardView({
+  organizationId,
+  data,
+  feedback = null,
+}: {
+  organizationId: string;
+  data: DashboardData;
+  /** Useful or not, with comments shared on purpose (AL50). */
+  feedback?: FeedbackReport | null;
+}) {
   const { locale, t: all } = useI18n();
   const t = all.dashboard;
   const number = new Intl.NumberFormat(locale);
@@ -52,6 +61,8 @@ export function DashboardView({ organizationId, data }: { organizationId: string
           </Link>
         </p>
       ) : null}
+
+      <FeedbackSection report={feedback ?? (data.feedback ? { ...data.feedback, days: 30, comments: [] } : null)} />
 
       <section aria-labelledby="top-documents" className="mt-14">
         <h2 id="top-documents" className="text-lead font-semibold">
@@ -211,6 +222,102 @@ function DayChart({ data }: { data: DashboardData }) {
           </tbody>
         </table>
       </details>
+    </section>
+  );
+}
+
+const REASONS: FeedbackReason[] = ["wrong", "incomplete", "sources", "language", "other"];
+
+function FeedbackSection({ report }: { report: FeedbackReport | null }) {
+  const { locale, t: all } = useI18n();
+  const t = all.dashboard.feedback;
+  if (!report) return null;
+  const number = new Intl.NumberFormat(locale);
+  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
+  const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const total = report.up + report.down;
+  const reasons = REASONS.map((reason) => [reason, report.reasons[reason] ?? 0] as const).filter(([, count]) => count);
+  const topReason = Math.max(1, ...reasons.map(([, count]) => count));
+
+  return (
+    <section aria-labelledby="feedback" className="mt-14">
+      <h2 id="feedback" className="text-lead font-semibold">
+        {t.title}
+      </h2>
+      <p className="mt-1 max-w-[40rem] text-meta text-ink-soft">{t.hint}</p>
+
+      {total ? (
+        <div className="mt-5 grid gap-10 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+          <div>
+            <p className="text-[2rem] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+              {percent.format(report.up / total)}
+            </p>
+            <p className="mt-1.5 text-meta text-ink-faint">{t.useful}</p>
+            <div aria-hidden className="mt-4 flex h-2 gap-[2px]">
+              {report.up ? <span className="block rounded-l-[4px]" style={{ flexGrow: report.up, background: ANSWERED }} /> : null}
+              {report.down ? <span className="block rounded-r-[4px]" style={{ flexGrow: report.down, background: UNANSWERED }} /> : null}
+            </div>
+            <ul className="mt-3 flex gap-5 text-meta text-ink-soft">
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: ANSWERED }} />
+                {t.up(number.format(report.up))}
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: UNANSWERED }} />
+                {t.down(number.format(report.down))}
+              </li>
+            </ul>
+          </div>
+
+          {reasons.length ? (
+            <div>
+              <h3 className="text-meta font-medium text-ink-faint">{t.reasonsTitle}</h3>
+              <ol className="mt-3 space-y-2.5">
+                {reasons.map(([reason, count]) => (
+                  <li key={reason} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-4">
+                    <span className="truncate text-body text-ink">{t.reasons[reason]}</span>
+                    <span aria-hidden className="h-2">
+                      <span className="block h-2 rounded-r-[4px]" style={{ width: `${(count / topReason) * 100}%`, background: UNANSWERED }} />
+                    </span>
+                    <span className="text-right text-meta text-ink-soft tabular-nums">{number.format(count)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <p className="mt-5 text-ink-soft">{t.none}</p>
+      )}
+
+      {report.comments.length ? (
+        <div className="mt-10">
+          <h3 className="text-meta font-medium text-ink-faint">{t.commentsTitle}</h3>
+          <ul className="mt-3 border-t border-line">
+            {report.comments.map((item, index) => (
+              <li key={index} className="border-b border-line py-4">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-ink-faint">
+                  <span className="font-medium text-ink-soft">{item.rating === "up" ? t.usefulOne : t.notUsefulOne}</span>
+                  {item.reason ? <span>{t.reasons[item.reason]}</span> : null}
+                  <span className="tabular-nums">{date.format(new Date(`${item.given_on}T00:00:00Z`))}</span>
+                </p>
+                {item.comment ? <p className="mt-1.5 max-w-[40rem] text-body text-ink text-pretty">{item.comment}</p> : null}
+                {item.question ? (
+                  <details className="mt-2 text-meta">
+                    <summary className="cursor-pointer font-medium text-signal">{t.seeShared}</summary>
+                    <dl className="mt-2 max-w-[40rem] space-y-2 border-l-2 border-line pl-4">
+                      <dt className="text-ink-faint">{t.question}</dt>
+                      <dd className="text-body text-ink">{item.question}</dd>
+                      <dt className="text-ink-faint">{t.answer}</dt>
+                      <dd className="font-reading text-body whitespace-pre-line text-ink-soft">{item.answer}</dd>
+                    </dl>
+                  </details>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

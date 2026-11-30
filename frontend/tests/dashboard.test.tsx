@@ -34,6 +34,34 @@ const data: DashboardData = {
 };
 
 describe("DashboardView", () => {
+  it("shows how useful the answers were, never who", () => {
+    render(
+      <DashboardView
+        organizationId={ORG}
+        data={data}
+        feedback={{
+          up: 3,
+          down: 1,
+          reasons: { incomplete: 1 },
+          days: 30,
+          comments: [
+            { rating: "down", reason: "incomplete", comment: "Faltam os feriados", question: "F\u00e9rias?", answer: "22 dias", given_on: "2026-11-30" },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("Utilidade das respostas")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByText("3 \u00fateis")).toBeInTheDocument();
+    expect(screen.getByText("Faltam os feriados")).toBeInTheDocument();
+    expect(screen.getByText("Ver a pergunta e a resposta partilhadas")).toBeInTheDocument();
+  });
+
+  it("says when no one rated answers yet", () => {
+    render(<DashboardView organizationId={ORG} data={data} feedback={{ up: 0, down: 0, reasons: {}, days: 30, comments: [] }} />);
+    expect(screen.getByText(/Ainda ningu\u00e9m avaliou/)).toBeInTheDocument();
+  });
+
   it("shows the numbers, never who asked", () => {
     render(<DashboardView organizationId={ORG} data={data} />);
     expect(screen.getByText(/Nunca mostra quem perguntou/)).toBeInTheDocument();
