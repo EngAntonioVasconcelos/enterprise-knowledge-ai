@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { FollowUps } from "@/components/assistant/FollowUps";
+import { FollowUps, onSubject } from "@/components/assistant/FollowUps";
 import type { Answer } from "@/lib/api-types";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
@@ -21,6 +21,17 @@ const answer: Answer = {
 };
 
 describe("Continuar com (AL52)", () => {
+  it("sends only the passages of the documents the answer cites", () => {
+    const base = answer.sources[0]!;
+    const sources = [
+      base,
+      { ...base, number: 2, cited: false, snippet: "Tempo parcial: 25 dias." },
+      { ...base, number: 3, cited: false, document_id: "other", snippet: "Compras: 3 orcamentos." },
+    ];
+    expect(onSubject({ ...answer, sources })).toEqual(["Cada colaborador tem 25 dias.", "Tempo parcial: 25 dias."]);
+    expect(onSubject({ ...answer, sources: [] })).toEqual([]);
+  });
+
   it("asks for suggestions from the question and the answer, and asks the chosen one", async () => {
     const suggest = vi.fn().mockResolvedValue(["E para os estagiarios?", "Posso passar dias para o ano seguinte?"]);
     const onAsk = vi.fn();

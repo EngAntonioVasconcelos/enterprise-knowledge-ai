@@ -28,8 +28,12 @@ PROMPT_NAME = "follow_up"
 # v1 saw only the question and the answer: 3 suggestions per answer, all in
 # the right language, but only 20% had an answer in the documents (measured
 # 30 Nov 2026, mistral-small). v2 also sees the passages shown beside the
-# answer and may ask only what one of them says.
-PROMPT_VERSION = "v2"
+# answer and may ask only what one of them says: 67% answered, but on 4
+# answers only, and some suggestions left the subject (a question on
+# remote work led to one on holidays) because passages of other documents
+# were among them. v3 gets only the passages of the documents the answer
+# cites and must stay on the subject of the question.
+PROMPT_VERSION = "v3"
 MAX_SOURCES = 8
 MAX_SOURCE_CHARS = 1000
 MAX_TOKENS = 160
@@ -100,6 +104,14 @@ def parse(completion: str, question: str, language: str) -> list[str]:
         if len(found) == MAX_SUGGESTIONS:
             break
     return found
+
+
+def on_subject(sources: list[tuple[str, str, bool]]) -> list[str]:
+    """The passages of the documents the answer cites, from (document_id,
+    text, cited) as shown beside the answer: passages of other documents
+    lead the suggestions away from the question."""
+    cited = {document for document, _, is_cited in sources if is_cited}
+    return [text for document, text, _ in sources if document in cited]
 
 
 def _sources(sources: list[str]) -> str:

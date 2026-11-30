@@ -110,3 +110,9 @@ def test_the_route_takes_at_most_eight_passages(client, monkeypatch, organizatio
     ok = _post(client, organization, question="How many days?", answer="25 days.", sources=["a"] * 8)
     assert ok.status_code == 200, ok.text
     assert _post(client, organization, question="How many days?", answer="25 days.", sources=["a"] * 9).status_code == 422
+
+
+def test_only_passages_of_the_cited_documents_go_to_the_model():
+    shown = [("a", "Ferias: 25 dias.", True), ("a", "Tempo parcial: 25 dias.", False), ("b", "Compras: 3 orcamentos.", False)]
+    assert follow_up.on_subject(shown) == ["Ferias: 25 dias.", "Tempo parcial: 25 dias."]
+    assert follow_up.on_subject([("b", "x", False)]) == []

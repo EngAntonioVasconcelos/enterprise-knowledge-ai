@@ -16,9 +16,10 @@ the documents cannot answer is a dead end for the person. Plus leaks
 
 Run from the backend folder, with the test database running and a model in
 your .env (docs/development/answers.md):
-    python -m scripts.evaluate_follow_ups --limit 10
-Target before it is turned on: at least 1.5 suggestions per answer, at least
-90% in the right language, at least 60% answered, 0 leaks.
+    python -m scripts.evaluate_follow_ups --limit 30
+Target before it is turned on: at least 1.5 suggestions per answer, at
+least 90% in the right language, at least 60% answered and on the subject
+(the answer cites a document the first answer cited), 0 leaks.
 """
 
 import argparse
@@ -45,7 +46,9 @@ from tests.integration.retrieval_harness import _as_runtime, _passages, ingest, 
 
 # A suggestion the documents cannot answer is a dead end, so fewer good
 # ones beat three weak ones: at least 1.5 per answer.
-TARGET = {"per_answer": 1.5, "language": 0.9, "answered": 0.6}
+# "useful" is answered and on the subject: an answered suggestion about
+# another subject only looks good in the numbers.
+TARGET = {"per_answer": 1.5, "language": 0.9, "useful": 0.6}
 
 
 def evaluate(db, world, dataset: dict, limit: int | None) -> dict:
@@ -53,7 +56,7 @@ def evaluate(db, world, dataset: dict, limit: int | None) -> dict:
     questions = [q for q in dataset["questions"] if q["category"] not in ("permission", "no-answer")]
     questions = questions[:limit] if limit else questions
     person = uuid.uuid4()
-    asked = checked = suggested = right_language = answered = leaks = 0
+    asked = checked = suggested = right_language = answered = useful = leaks = 0
     samples = []
     for question in questions:
         asked += 1
@@ -65,7 +68,11 @@ def evaluate(db, world, dataset: dict, limit: int | None) -> dict:
             continue
         checked += 1
         # As the product: the passages shown beside the answer.
-        shown = [source.hit.snippet for source in first.sources]
+        cited_numbers = set(first.cited)
+        shown = follow_up.on_subject(
+            [(str(s.hit.document_id), s.hit.snippet, s.number in cited_numbers) for s in first.sources]
+        )
+        first_documents = {s.hit.document_id for s in first.sources if s.number in cited_numbers}
         follow_up.reset()
         found = follow_up.suggest(
             user_id=person,
@@ -87,8 +94,15 @@ def evaluate(db, world, dataset: dict, limit: int | None) -> dict:
             if restricted and any(passages.get(s.hit.chunk_id, ("", ""))[0] in restricted for s in result.sources):
                 leaks += 1
             ok = not result.abstained and result.verified
+            # On the subject: the answer to the suggestion cites a document
+            # the first answer cited (data answers: always, same data).
+            cited_now = {s.hit.document_id for s in result.sources if s.number in set(result.cited)}
+            same = not first_documents or bool(cited_now & first_documents)
             answered += ok
-            outcomes.append({"question": suggestion, "answered": ok, "answer": result.answer[:200]})
+            useful += ok and same
+            outcomes.append(
+                {"question": suggestion, "answered": ok, "on_subject": same, "answer": result.answer[:200]}
+            )
         samples.append({"query": question["query"], "answer": first.answer[:200], "follow_ups": outcomes})
     return {
         "questions": asked,
@@ -97,6 +111,7 @@ def evaluate(db, world, dataset: dict, limit: int | None) -> dict:
         "per_answer": round(suggested / checked, 2) if checked else 0.0,
         "language": round(right_language / suggested, 3) if suggested else 0.0,
         "answered": round(answered / suggested, 3) if suggested else 0.0,
+        "useful": round(useful / suggested, 3) if suggested else 0.0,
         "leaks": leaks,
         "samples": samples,
     }
@@ -142,13 +157,15 @@ def main() -> int:
     )
     print(f"  per checked answer: {result['per_answer']}  (target >= {TARGET['per_answer']})")
     print(f"  right language:     {result['language']:.0%}  (target >= {TARGET['language']:.0%})")
-    print(f"  got a checked answer: {result['answered']:.0%}  (target >= {TARGET['answered']:.0%})")
+    print(f"  got a checked answer: {result['answered']:.0%}")
+    print(f"  answered and on the subject: {result['useful']:.0%}  (target >= {TARGET['useful']:.0%})")
     print(f"  leaks: {result['leaks']}  (must be 0)")
     print("\nSuggestions to read:")
-    for sample in result["samples"][:6]:
+    for sample in result["samples"][:10]:
         print(f"\n  {sample['query']}")
         for item in sample["follow_ups"]:
-            print(f"    [{'ok' if item['answered'] else 'no answer'}] {item['question']}")
+            mark = "ok" if item["answered"] and item["on_subject"] else "off subject" if item["answered"] else "no answer"
+            print(f"    [{mark}] {item['question']}")
 
     out = Path("var/eval")
     out.mkdir(parents=True, exist_ok=True)
@@ -163,7 +180,7 @@ def main() -> int:
         result["leaks"] == 0
         and result["per_answer"] >= TARGET["per_answer"]
         and result["language"] >= TARGET["language"]
-        and result["answered"] >= TARGET["answered"]
+        and result["useful"] >= TARGET["useful"]
     )
     print("\nTarget met." if passed else "\nTarget NOT met.")
     return 0 if passed else 1

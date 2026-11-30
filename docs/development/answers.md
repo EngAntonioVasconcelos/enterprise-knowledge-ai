@@ -341,13 +341,14 @@ nothing unchecked is shown. See `data-gateway.md`.
 
 Under a checked answer the assistant shows up to three questions to ask
 next ("Continuar com"). They come from a separate, small model call
-(`app/services/follow_up.py`, prompt `follow_up_v2`) made after the answer
+(`app/services/follow_up.py`, prompt `follow_up_v3`) made after the answer
 is on screen, so:
 
 - the measured answer prompts (`answer_v5`, `data_answer_v6`) do not change,
   and a failure here never touches an answer;
 - the model sees only what the person already has on screen: the question,
-  the answer and the passages shown beside it (at most 8), never another
+  the answer and the passages shown beside it that belong to the documents
+  the answer cites (at most 8), never another
   document, so it cannot suggest what the person may not read;
 - the suggestions are cleaned (one per line, ending with "?", at most 120
   characters, in the language of the question, no links, addresses or
@@ -358,19 +359,26 @@ is on screen, so:
 
 Measure before turning it on in production, with a model in `.env`:
 
-    python -m scripts.evaluate_follow_ups --limit 10
+    python -m scripts.evaluate_follow_ups --limit 30
 
 Target: at least 1.5 suggestions per checked answer, at least 90% in the
-right language, at least 60% of them get a checked answer, 0 leaks. A
+right language, at least 60% of them answered and on the subject (the
+answer to the suggestion cites a document the first answer cited), 0
+leaks. A
 suggestion the documents cannot answer is a dead end, so fewer good ones
 beat three weak ones.
 
 | Prompt | Per answer | Right language | Got a checked answer | Leaks |
 |---|---|---|---|---|
-| follow_up_v1 (question and answer only) | 3.0 | 100% | 20% | 0 |
+| follow_up_v1 (question and answer only), 10 questions | 3.0 | 100% | 20% | 0 |
+| follow_up_v2 (+ every passage shown), 10 questions | 1.5 | 100% | 67%, but off the subject | 0 |
 
-v1 asked about exceptions and procedures the documents never describe; v2
-also sees the passages and may ask only what one of them says.
+v1 asked about exceptions and procedures the documents never describe. v2
+also saw the passages and asked only what one of them says, but some came
+from other documents (a question on remote work led to one on holidays),
+and 6 suggestions are too few to trust. v3 gets only the passages of the
+documents the answer cites, must stay on the subject, and is measured on
+30 questions with "answered and on the subject" as the target.
 
 Suggested first questions ("Experimenta") are not made here: they need
 questions written once per document when it is read, kept with the

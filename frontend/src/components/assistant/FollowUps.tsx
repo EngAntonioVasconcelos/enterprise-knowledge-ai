@@ -6,6 +6,13 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import type { Answer } from "@/lib/api-types";
 
+/** The passages of the documents the answer cites, as shown beside it:
+ * passages of other documents lead the suggestions off the subject. */
+export function onSubject(answer: Answer): string[] {
+  const cited = new Set(answer.sources.filter((source) => source.cited).map((source) => source.document_id));
+  return answer.sources.filter((source) => cited.has(source.document_id)).map((source) => source.snippet);
+}
+
 export type SuggestFollowUps = (
   organizationId: string,
   question: string,
@@ -40,7 +47,7 @@ export function FollowUps({
       answer.question,
       answer.answer,
       answer.language,
-      answer.sources.map((source) => source.snippet),
+      onSubject(answer),
     )
       .then((found) => live && setQuestions(found))
       .catch(() => live && setQuestions([]));
