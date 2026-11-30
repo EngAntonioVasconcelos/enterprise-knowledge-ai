@@ -19,9 +19,9 @@ export default async function DocumentPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ org?: string }>;
+  searchParams: Promise<{ org?: string; passage?: string }>;
 }) {
-  const [{ id }, { org }, result, { t }] = await Promise.all([
+  const [{ id }, { org, passage }, result, { t }] = await Promise.all([
     params,
     searchParams,
     loadOrganizations(),
@@ -31,7 +31,9 @@ export default async function DocumentPage({
   const active = result.organizations.find((o) => o.id === org) ?? result.organizations[0];
   if (!active) redirect("/assistente");
 
-  const page = UUID.test(id) ? await loadDocumentPage(active.id, id) : "missing";
+  const page = UUID.test(id)
+    ? await loadDocumentPage(active.id, id, passage && UUID.test(passage) ? passage : null)
+    : "missing";
   if (!page) return <AccessProblem t={t} problem="unavailable" retry={`/documentos/${id}?org=${active.id}`} />;
 
   return (

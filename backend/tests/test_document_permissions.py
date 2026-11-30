@@ -185,3 +185,14 @@ def test_a_document_page_shows_the_first_passages_and_a_failed_reading(
 
     unknown = f"/api/v1/organizations/{organization_id}/documents/{uuid.uuid4()}/page"
     assert client.get(unknown).status_code == 404
+
+    # From one passage on, marked (AL52); another passage id shows the start.
+    third = db_session.scalar(
+        select(DocumentChunk).where(DocumentChunk.version_id == version.id, DocumentChunk.ordinal == 2)
+    )
+    focused = client.get(base, params={"passage": str(third.id)}).json()
+    assert [p["content"] for p in focused["excerpt"]] == ["Terceiro.", "Quarto."]
+    assert [p["focus"] for p in focused["excerpt"]] == [True, False]
+    start = client.get(base, params={"passage": str(uuid.uuid4())}).json()
+    assert start["excerpt"][0]["content"] == "Ferias: 25 dias."
+    assert not any(p["focus"] for p in start["excerpt"])

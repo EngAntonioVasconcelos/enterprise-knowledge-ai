@@ -64,7 +64,7 @@ describe("answer summary (AL51)", () => {
     render(<AnswerStats answer={documents} />);
     expect(screen.getByText("Tempo")).toBeInTheDocument();
     expect(screen.getByText("Fontes citadas")).toBeInTheDocument();
-    expect(screen.getByText("Passagens consultadas")).toBeInTheDocument();
+    expect(screen.getByText("Passagens lidas")).toBeInTheDocument();
   });
 
   it("shows nothing for an answer refused as unsafe", () => {

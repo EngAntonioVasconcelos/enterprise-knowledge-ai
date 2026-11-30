@@ -9,6 +9,7 @@ import { AnswerEvidence, AnswerStats, AnswerText, hasEvidence } from "@/componen
 import { Composer } from "@/components/assistant/Composer";
 import { EmailAction, type EmailTools } from "@/components/assistant/EmailAction";
 import { FeedbackBar, type GiveFeedback } from "@/components/assistant/FeedbackBar";
+import { MoreInDocuments } from "@/components/assistant/MoreInDocuments";
 import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
 import { type CreateTask, ScheduleAction } from "@/components/assistant/ScheduleAction";
 import { useI18n } from "@/i18n/client";
@@ -198,6 +199,7 @@ export function AssistantView({
                     />
                   ) : null}
                 </div>
+                <MoreInDocuments organizationId={organizationId} answer={state.answer} />
               </>
             ) : null}
             {state.status === "failed" ? <Failure kind={state.kind} onRetry={() => ask(state.question)} /> : null}

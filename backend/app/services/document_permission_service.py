@@ -186,9 +186,19 @@ EXCERPT_PASSAGES = 3
 EXCERPT_CHARACTERS = 700
 
 
-def document_page(db: Session, *, organization_id: uuid.UUID, document_id: uuid.UUID) -> dict | None:
+def document_page(
+    db: Session,
+    *,
+    organization_id: uuid.UUID,
+    document_id: uuid.UUID,
+    passage_id: uuid.UUID | None = None,
+) -> dict | None:
     """A readable document with its first passages, or None: not found and
-    not allowed look the same. Row-level security decides what is read."""
+    not allowed look the same. Row-level security decides what is read.
+
+    With passage_id (a passage of its current version, from "More in this
+    document" under an answer, AL52), the excerpt starts at that passage,
+    marked as the focus; an unknown passage shows the start as usual."""
     from app.models.document import Document, DocumentVersion
     from app.models.document_chunk import DocumentChunk
 
@@ -214,16 +224,29 @@ def document_page(db: Session, *, organization_id: uuid.UUID, document_id: uuid.
             .select_from(DocumentChunk)
             .where(DocumentChunk.version_id == document.current_version_id)
         ) or 0
+        focus = None
+        if passage_id is not None:
+            focus = db.scalar(
+                select(DocumentChunk).where(
+                    DocumentChunk.id == passage_id,
+                    DocumentChunk.version_id == document.current_version_id,
+                )
+            )
         for chunk in db.scalars(
             select(DocumentChunk)
-            .where(DocumentChunk.version_id == document.current_version_id)
+            .where(
+                DocumentChunk.version_id == document.current_version_id,
+                DocumentChunk.ordinal >= (focus.ordinal if focus is not None else 0),
+            )
             .order_by(DocumentChunk.ordinal)
             .limit(EXCERPT_PASSAGES)
         ):
             text_ = chunk.content.strip()
             if len(text_) > EXCERPT_CHARACTERS:
                 text_ = text_[:EXCERPT_CHARACTERS].rsplit(" ", 1)[0] + "\u2026"
-            excerpt.append({"heading": chunk.heading, "content": text_})
+            excerpt.append(
+                {"heading": chunk.heading, "content": text_, "focus": focus is not None and chunk.id == focus.id}
+            )
 
     newest = db.scalar(
         select(DocumentVersion)

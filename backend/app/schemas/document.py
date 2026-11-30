@@ -37,6 +37,8 @@ class DocumentStatistics(BaseModel):
 class DocumentExcerpt(BaseModel):
     heading: str | None = None
     content: str
+    # The passage asked for with ?passage= (AL52).
+    focus: bool = False
 
 
 class DocumentPage(BaseModel):

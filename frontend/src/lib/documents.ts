@@ -92,9 +92,12 @@ async function waitingUploads(
 export async function loadDocumentPage(
   organizationId: string,
   documentId: string,
+  /** A passage of the document: the excerpt starts there (AL52). */
+  passageId?: string | null,
 ): Promise<DocumentPage | "missing" | null> {
   try {
-    const response = await backendFetch(`/organizations/${organizationId}/documents/${documentId}/page`);
+    const from = passageId ? `?passage=${encodeURIComponent(passageId)}` : "";
+    const response = await backendFetch(`/organizations/${organizationId}/documents/${documentId}/page${from}`);
     if (response.status === 404 || response.status === 422) return "missing";
     return response.ok ? ((await response.json()) as DocumentPage) : null;
   } catch {

@@ -134,12 +134,13 @@ export const fr: Messages = {
     saved: "Langue modifi\u00e9e",
   },
   assistant: {
+    more: { title: "Plus dans les documents cit\u00e9s", hint: "D\u2019autres sections lues par l\u2019assistant. Elles ouvrent le document \u00e0 cette section." },
     stats: {
       label: "R\u00e9sum\u00e9 de la r\u00e9ponse",
       time: "Temps",
       sources: "Sources cit\u00e9es",
       rows: "Lignes lues",
-      passages: "Passages consult\u00e9s",
+      passages: "Passages lus",
       seconds: (value: string) => `${value}\u00a0s`,
       sourcesCount: (count: number) => (count === 1 ? "1 source" : `${count} sources`),
       rowsCount: (count: number) => (count === 1 ? "1 ligne lue" : `${count} lignes lues`),
@@ -408,6 +409,8 @@ export const fr: Messages = {
     },
   },
   documentPage: {
+    fromPassage: "Affichage \u00e0 partir de la section choisie dans la r\u00e9ponse.",
+    fromStart: "Voir depuis le d\u00e9but",
     back: "Retour aux documents",
     missingTitle: "Document introuvable",
     missingBody: "Ce document n\u2019existe pas ou vous ne pouvez pas l\u2019ouvrir \u00e0 la source.",

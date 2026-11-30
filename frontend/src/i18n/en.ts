@@ -133,12 +133,13 @@ export const en: Messages = {
     saved: "Language changed",
   },
   assistant: {
+    more: { title: "More in the cited documents", hint: "Other sections the assistant read. They open the document at that section." },
     stats: {
       label: "Answer summary",
       time: "Time",
       sources: "Sources cited",
       rows: "Rows read",
-      passages: "Passages consulted",
+      passages: "Passages read",
       seconds: (value: string) => `${value} s`,
       sourcesCount: (count: number) => (count === 1 ? "1 source" : `${count} sources`),
       rowsCount: (count: number) => (count === 1 ? "1 row read" : `${count} rows read`),
@@ -407,6 +408,8 @@ export const en: Messages = {
     },
   },
   documentPage: {
+    fromPassage: "Showing from the section chosen in the answer.",
+    fromStart: "See from the start",
     back: "Back to documents",
     missingTitle: "Document not found",
     missingBody: "This document does not exist or you cannot open it at the source.",
