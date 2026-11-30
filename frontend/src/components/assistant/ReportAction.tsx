@@ -35,17 +35,34 @@ export function ReportAction({
   organizationId,
   action,
   decide: decideAction,
+  compact = false,
 }: {
   organizationId: string;
   action: ActionProposal;
   decide: DecideAction;
+  /** In the answer's action bar: a button first, the offer only when pressed (AL51). */
+  compact?: boolean;
 }) {
   const t = useI18n().t.assistant.report;
   const [shown, setShown] = useState<Shown>("offered");
+  const [open, setOpen] = useState(!compact);
   const [pending, startTransition] = useTransition();
 
   const decide = (decision: "confirm" | "cancel") =>
     startTransition(async () => setShown(shownFor(await decideAction(organizationId, action.id, decision))));
+
+  if (!open && shown === "offered") {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3.5 text-body font-medium text-ink transition-colors hover:border-signal hover:text-signal-deep"
+      >
+        <FileText aria-hidden className="size-4 text-signal" />
+        {t.offer}
+      </button>
+    );
+  }
 
   if (shown === "cancelled") {
     return (

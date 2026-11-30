@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { useEffect, useRef, useState } from "react";
 
-import { AnswerEvidence, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
+import { AnswerEvidence, AnswerStats, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
 import { Composer } from "@/components/assistant/Composer";
 import { EmailAction, type EmailTools } from "@/components/assistant/EmailAction";
 import { FeedbackBar, type GiveFeedback } from "@/components/assistant/FeedbackBar";
@@ -162,21 +162,32 @@ export function AssistantView({
             {state.status === "answered" ? (
               <>
                 <AnswerText answer={state.answer} active={active} onActive={setActive} />
-                <FeedbackBar
-                  key={`feedback-${state.answer.answer_id ?? state.answer.question}`}
-                  organizationId={organizationId}
-                  answer={state.answer}
-                  give={giveFeedback}
-                />
-                {state.answer.action && decideAction ? (
-                  <ReportAction
-                    key={state.answer.action.id}
+                {/* One bar for everything one can do with the answer (AL51). A
+                    panel that opens takes the full width below the buttons. */}
+                <div className="mt-6 flex flex-wrap items-center gap-1.5 [&>button]:m-0 [&>button]:h-8 [&>button]:px-2.5 [&>button]:text-meta [&>p]:m-0 [&>p]:basis-full [&>p]:order-last [&>section]:m-0 [&>section]:basis-full [&>section]:order-last">
+                  <FeedbackBar
+                    key={`feedback-${state.answer.answer_id ?? state.answer.question}`}
                     organizationId={organizationId}
-                    action={state.answer.action}
-                    decide={decideAction}
+                    answer={state.answer}
+                    give={giveFeedback}
                   />
-                ) : null}
-                <div>
+                  {state.answer.email_action && emailTools ? (
+                    <EmailAction
+                      key={state.answer.email_action.id}
+                      organizationId={organizationId}
+                      action={state.answer.email_action}
+                      tools={emailTools}
+                    />
+                  ) : null}
+                  {state.answer.action && decideAction ? (
+                    <ReportAction
+                      key={state.answer.action.id}
+                      organizationId={organizationId}
+                      action={state.answer.action}
+                      decide={decideAction}
+                      compact
+                    />
+                  ) : null}
                   {createTask && state.answer.verified && !state.answer.abstained ? (
                     <ScheduleAction
                       key={`schedule-${state.answer.question}`}
@@ -184,14 +195,6 @@ export function AssistantView({
                       question={state.answer.question}
                       language={state.answer.language ?? locale.slice(0, 2)}
                       create={createTask}
-                    />
-                  ) : null}
-                  {state.answer.email_action && emailTools ? (
-                    <EmailAction
-                      key={state.answer.email_action.id}
-                      organizationId={organizationId}
-                      action={state.answer.email_action}
-                      tools={emailTools}
                     />
                   ) : null}
                 </div>
@@ -236,7 +239,12 @@ export function AssistantView({
         </div>
         <div className="mt-6">
           {state.status === "answered" && hasEvidence(state.answer) ? (
-            <AnswerEvidence answer={state.answer} active={active} onActive={setActive} />
+            <>
+              <AnswerStats answer={state.answer} />
+              <div className="mt-6">
+                <AnswerEvidence answer={state.answer} active={active} onActive={setActive} />
+              </div>
+            </>
           ) : (
             <p className="max-w-[24rem] text-meta text-ink-soft text-pretty">
               {state.status === "asking"
