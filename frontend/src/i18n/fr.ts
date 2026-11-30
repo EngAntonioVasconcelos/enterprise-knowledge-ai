@@ -134,6 +134,7 @@ export const fr: Messages = {
     saved: "Langue modifi\u00e9e",
   },
   assistant: {
+    followUps: { title: "Continuer avec" },
     stats: {
       label: "R\u00e9sum\u00e9 de la r\u00e9ponse",
       time: "Temps",

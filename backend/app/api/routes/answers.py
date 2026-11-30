@@ -17,12 +17,15 @@ from app.schemas.answer import (
     AnswerRequest,
     AnswerResponse,
     AnswerSourceResponse,
+    FollowUpRequest,
+    FollowUpResponse,
 )
 from app.services.action_service import draft_of, propose_email, propose_report
 from app.services.answer_service import AgentLimits, ToolRecorder, answer_question, gap_reason
 from app.services.dashboard_service import record_event
 from app.services.data_tool import data_tool_for
 from app.services.feedback_service import give as give_feedback
+from app.services.follow_up import suggest as suggest_follow_ups
 from app.services.history_service import record_answer
 from app.services.question_limits import check_and_count
 
@@ -94,6 +97,24 @@ def answer(
     _keep_in_history(db, member, response)
     response.answer_id = _count_for_dashboard(db, member, response, gap_reason(result))
     return response
+
+
+@router.post("/follow-ups", response_model=FollowUpResponse)
+def follow_ups(
+    organization_id: uuid.UUID,
+    body: FollowUpRequest,
+    member: OrganizationMembership = Depends(MEMBERS),
+):
+    """Up to three questions to ask next, from the question and the answer
+    the person already has: no search, no other document (AL52)."""
+    return FollowUpResponse(
+        questions=suggest_follow_ups(
+            user_id=member.user_id,
+            question=body.question,
+            answer=body.answer,
+            language=body.language or "",
+        )
+    )
 
 
 @router.post("/{answer_id}/feedback", response_model=AnswerFeedbackResponse)

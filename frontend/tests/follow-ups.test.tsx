@@ -1,0 +1,37 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { FollowUps } from "@/components/assistant/FollowUps";
+import type { Answer } from "@/lib/api-types";
+
+const ORG = "11111111-1111-4111-8111-111111111111";
+const answer: Answer = {
+  question: "Quantos dias de ferias tenho?",
+  answer: "Tens 25 dias [1].",
+  abstained: false,
+  verified: true,
+  sources: [],
+  prompt_id: "p",
+  model: null,
+  note: null,
+  timings_ms: {},
+  language: "pt",
+};
+
+describe("Continuar com (AL52)", () => {
+  it("asks for suggestions from the question and the answer, and asks the chosen one", async () => {
+    const suggest = vi.fn().mockResolvedValue(["E para os estagiarios?", "Posso passar dias para o ano seguinte?"]);
+    const onAsk = vi.fn();
+    render(<FollowUps organizationId={ORG} answer={answer} suggest={suggest} onAsk={onAsk} />);
+    expect(suggest).toHaveBeenCalledWith(ORG, answer.question, answer.answer, "pt");
+    await userEvent.click(await screen.findByRole("button", { name: "E para os estagiarios?" }));
+    expect(onAsk).toHaveBeenCalledWith("E para os estagiarios?");
+    expect(screen.getByText("Continuar com")).toBeInTheDocument();
+  });
+
+  it("shows nothing when there are no suggestions", async () => {
+    const suggest = vi.fn().mockResolvedValue([]);
+    const { container } = render(<FollowUps organizationId={ORG} answer={answer} suggest={suggest} onAsk={vi.fn()} />);
+    await vi.waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+});

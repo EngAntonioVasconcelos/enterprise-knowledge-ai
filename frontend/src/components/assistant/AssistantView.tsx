@@ -9,6 +9,7 @@ import { AnswerEvidence, AnswerStats, AnswerText, hasEvidence } from "@/componen
 import { Composer } from "@/components/assistant/Composer";
 import { EmailAction, type EmailTools } from "@/components/assistant/EmailAction";
 import { FeedbackBar, type GiveFeedback } from "@/components/assistant/FeedbackBar";
+import { FollowUps, type SuggestFollowUps } from "@/components/assistant/FollowUps";
 import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
 import { type CreateTask, ScheduleAction } from "@/components/assistant/ScheduleAction";
 import { useI18n } from "@/i18n/client";
@@ -55,6 +56,7 @@ export function AssistantView({
   createTask,
   emailTools,
   giveFeedback,
+  suggestFollowUps,
 }: {
   organizationId: string;
   organizationName: string;
@@ -72,6 +74,8 @@ export function AssistantView({
   emailTools?: EmailTools;
   /** Useful or not, under each answer (AL50). Anonymous to admins. */
   giveFeedback?: GiveFeedback;
+  /** "Continue with": next questions under a checked answer (AL52). */
+  suggestFollowUps?: SuggestFollowUps;
 }) {
   const { locale, t: all } = useI18n();
   const t = all.assistant;
@@ -198,6 +202,15 @@ export function AssistantView({
                     />
                   ) : null}
                 </div>
+                {suggestFollowUps && state.answer.verified && !state.answer.abstained ? (
+                  <FollowUps
+                    key={`follow-${state.answer.answer_id ?? state.answer.question}`}
+                    organizationId={organizationId}
+                    answer={state.answer}
+                    suggest={suggestFollowUps}
+                    onAsk={(question) => ask(question)}
+                  />
+                ) : null}
               </>
             ) : null}
             {state.status === "failed" ? <Failure kind={state.kind} onRetry={() => ask(state.question)} /> : null}

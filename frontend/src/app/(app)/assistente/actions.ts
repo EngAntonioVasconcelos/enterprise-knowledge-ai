@@ -273,3 +273,36 @@ export async function giveFeedback(
     return { failure: "unavailable" };
   }
 }
+
+/**
+ * Up to three questions to ask next, from the question and the checked
+ * answer the person already has (AL52). Empty when there are none or the
+ * model is unavailable: the suggestions are a help, never a blocker.
+ */
+export async function suggestFollowUps(
+  organizationId: string,
+  question: string,
+  answer: string,
+  language?: string,
+): Promise<string[]> {
+  if (!UUID.test(organizationId) || typeof question !== "string" || typeof answer !== "string") return [];
+  if (!question.trim() || !answer.trim()) return [];
+  try {
+    const response = await backendFetch(`/organizations/${organizationId}/answers/follow-ups`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: question.slice(0, 500),
+        answer: answer.slice(0, 4000),
+        ...(language && ["pt", "en", "fr"].includes(language) ? { language } : {}),
+      }),
+    });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { questions?: unknown };
+    return Array.isArray(body.questions)
+      ? body.questions.filter((q): q is string => typeof q === "string" && q.length <= 120).slice(0, 3)
+      : [];
+  } catch {
+    return [];
+  }
+}

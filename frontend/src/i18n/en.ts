@@ -133,6 +133,7 @@ export const en: Messages = {
     saved: "Language changed",
   },
   assistant: {
+    followUps: { title: "Continue with" },
     stats: {
       label: "Answer summary",
       time: "Time",

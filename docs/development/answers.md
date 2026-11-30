@@ -336,3 +336,32 @@ With a data gateway configured and a database the person may use, the
 agent can answer from rows instead of documents, cited as `[D1]`, with
 the same rules: numbers must be in the rows, the relevance check runs, and
 nothing unchecked is shown. See `data-gateway.md`.
+
+## What to ask next (AL52)
+
+Under a checked answer the assistant shows up to three questions to ask
+next ("Continuar com"). They come from a separate, small model call
+(`app/services/follow_up.py`, prompt `follow_up_v1`) made after the answer
+is on screen, so:
+
+- the measured answer prompts (`answer_v5`, `data_answer_v6`) do not change,
+  and a failure here never touches an answer;
+- the model sees only the question and the answer the person already has,
+  never another document, so it cannot suggest what the person may not read;
+- the suggestions are cleaned (one per line, ending with "?", at most 120
+  characters, in the language of the question, no links, addresses or
+  citation marks, never the question again) and limited to 60 per person per
+  hour;
+- a suggestion clicked is an ordinary question: search, permissions and
+  checks as always.
+
+Measure before turning it on in production, with a model in `.env`:
+
+    python -m scripts.evaluate_follow_ups --limit 10
+
+Target: at least 2 suggestions per checked answer, at least 90% in the right
+language, at least 60% of them get a checked answer, 0 leaks.
+
+Suggested first questions ("Experimenta") are not made here: they need
+questions written once per document when it is read, kept with the
+document so they follow its permissions. That is a later step.

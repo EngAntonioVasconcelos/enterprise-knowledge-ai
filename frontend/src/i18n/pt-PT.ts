@@ -133,6 +133,7 @@ export const ptPT = {
     saved: "Idioma alterado",
   },
   assistant: {
+    followUps: { title: "Continuar com" },
     stats: {
       label: "Resumo da resposta",
       time: "Tempo",

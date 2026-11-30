@@ -91,6 +91,19 @@ class AnswerFeedbackRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class FollowUpRequest(BaseModel):
+    # The question and the checked answer the person already has (AL52).
+    question: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=4000)
+    language: Literal["pt", "en", "fr"] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class FollowUpResponse(BaseModel):
+    questions: list[str]
+
+
 class AnswerFeedbackResponse(BaseModel):
     rating: str
     reason: str | None = None
