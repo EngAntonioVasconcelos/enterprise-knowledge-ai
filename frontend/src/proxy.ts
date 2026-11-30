@@ -6,6 +6,8 @@ import { contentSecurityPolicy, newNonce } from "@/lib/csp";
 const INVITATION_PAGE = "/invitations/accept";
 // The privacy notice is for anyone, before or after signing in.
 const PRIVACY_PAGE = "/privacidade";
+// The testing guide and its conditions (C4, C5): linked from the invitation.
+const GUIDE_PAGE = "/guia";
 
 function policy(): string {
   const formTargets = ["https://accounts.google.com"];
@@ -41,7 +43,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // The invitation page opens before signing in: it keeps the token and
   // then sends the person to sign in.
-  if (pathname.startsWith("/auth") || pathname === "/" || pathname === INVITATION_PAGE || pathname === PRIVACY_PAGE) return response;
+  if (pathname.startsWith("/auth") || pathname === "/" || pathname === INVITATION_PAGE || pathname === PRIVACY_PAGE || pathname === GUIDE_PAGE) return response;
 
   const session = await auth0.getSession(request);
   if (!session) {

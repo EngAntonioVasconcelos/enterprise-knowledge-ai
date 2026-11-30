@@ -48,7 +48,8 @@ export function AcceptInvitation({
   email: string | null;
   action?: (state: AcceptState, form: FormData) => Promise<AcceptState>;
 }) {
-  const t = useI18n().t.invitation;
+  const all = useI18n().t;
+  const t = all.invitation;
   const router = useRouter();
   // undefined: not read yet (first render, on the server too).
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -104,6 +105,17 @@ export function AcceptInvitation({
           {pending ? t.accepting : t.accept}
         </button>
       </form>
+      <p className="mt-4 text-meta text-ink-soft text-pretty">
+        {all.guide.acceptNote}{" "}
+        <a href="/guia#condicoes" className={link}>
+          {all.guide.acceptTerms}
+        </a>{" "}
+        {all.guide.acceptAnd}{" "}
+        <a href="/privacidade" className={link}>
+          {all.guide.acceptPrivacy}
+        </a>
+        {"."}
+      </p>
       {state.error ? (
         <p role="alert" className="mt-4 text-body text-danger text-pretty">
           {t.errors[state.error]}{" "}
