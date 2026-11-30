@@ -275,8 +275,8 @@ export async function giveFeedback(
 }
 
 /**
- * Up to three questions to ask next, from the question and the checked
- * answer the person already has (AL52). Empty when there are none or the
+ * Up to three questions to ask next, from the question, the checked
+ * answer and the passages the person already has on screen (AL52). Empty when there are none or the
  * model is unavailable: the suggestions are a help, never a blocker.
  */
 export async function suggestFollowUps(
@@ -284,6 +284,8 @@ export async function suggestFollowUps(
   question: string,
   answer: string,
   language?: string,
+  /** The passages shown beside the answer: the model may ask only what they say. */
+  sources: string[] = [],
 ): Promise<string[]> {
   if (!UUID.test(organizationId) || typeof question !== "string" || typeof answer !== "string") return [];
   if (!question.trim() || !answer.trim()) return [];
@@ -295,6 +297,10 @@ export async function suggestFollowUps(
         question: question.slice(0, 500),
         answer: answer.slice(0, 4000),
         ...(language && ["pt", "en", "fr"].includes(language) ? { language } : {}),
+        sources: (Array.isArray(sources) ? sources : [])
+          .filter((source): source is string => typeof source === "string" && source.trim().length > 0)
+          .slice(0, 8)
+          .map((source) => source.slice(0, 1000)),
       }),
     });
     if (!response.ok) return [];

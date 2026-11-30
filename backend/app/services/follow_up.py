@@ -2,9 +2,10 @@
 
 A separate, small model call made after the answer is shown, so the
 measured answer prompts (answer_v5, data_answer_v6) stay as they are and a
-failure here never touches an answer. The model sees only the question and
-the answer the person already has, never other documents: it cannot
-suggest anything the person may not read. The suggestions are plain text
+failure here never touches an answer. The model sees only what the person
+already has on screen: the question, the answer and the passages shown
+beside it, never other documents, so it cannot suggest anything the
+person may not read. The suggestions are plain text
 the person may click to ask; asking still goes through search, permissions
 and the checks like any question.
 
@@ -24,7 +25,13 @@ from app.services.llm import LLMUnavailableError, get_chat_model
 from app.services.prompts import load_prompt
 
 PROMPT_NAME = "follow_up"
-PROMPT_VERSION = "v1"
+# v1 saw only the question and the answer: 3 suggestions per answer, all in
+# the right language, but only 20% had an answer in the documents (measured
+# 30 Nov 2026, mistral-small). v2 also sees the passages shown beside the
+# answer and may ask only what one of them says.
+PROMPT_VERSION = "v2"
+MAX_SOURCES = 8
+MAX_SOURCE_CHARS = 1000
 MAX_TOKENS = 160
 MAX_SUGGESTIONS = 3
 MIN_CHARS = 8
@@ -95,14 +102,25 @@ def parse(completion: str, question: str, language: str) -> list[str]:
     return found
 
 
-def suggest(*, user_id: uuid.UUID, question: str, answer: str, language: str) -> list[str]:
+def _sources(sources: list[str]) -> str:
+    kept = [" ".join(s.split())[:MAX_SOURCE_CHARS] for s in sources[:MAX_SOURCES] if s and s.strip()]
+    return "\n".join(f"[{n}] {s}" for n, s in enumerate(kept, 1)) or "-"
+
+
+def suggest(
+    *, user_id: uuid.UUID, question: str, answer: str, language: str, sources: list[str] | None = None
+) -> list[str]:
     """Up to three questions to ask next; an empty list when the model
     wrote nothing usable."""
     language = language if language in LANGUAGES else question_language(question)
     _count(user_id)
     prompt = load_prompt(PROMPT_NAME, PROMPT_VERSION)
     system = prompt.system.replace("{{language}}", LANGUAGE_NAMES[language])
-    user = prompt.render(question=" ".join(question.split()), answer=" ".join(answer.split()))
+    user = prompt.render(
+        question=" ".join(question.split()),
+        answer=" ".join(answer.split()),
+        sources=_sources(sources or []),
+    )
     try:
         completion = get_chat_model().complete(system, user, max_tokens=MAX_TOKENS)
     except LLMUnavailableError as error:

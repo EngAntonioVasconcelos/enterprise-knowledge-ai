@@ -11,6 +11,7 @@ export type SuggestFollowUps = (
   question: string,
   answer: string,
   language?: string,
+  sources?: string[],
 ) => Promise<string[]>;
 
 /**
@@ -34,7 +35,13 @@ export function FollowUps({
 
   useEffect(() => {
     let live = true;
-    suggest(organizationId, answer.question, answer.answer, answer.language)
+    suggest(
+      organizationId,
+      answer.question,
+      answer.answer,
+      answer.language,
+      answer.sources.map((source) => source.snippet),
+    )
       .then((found) => live && setQuestions(found))
       .catch(() => live && setQuestions([]));
     return () => {

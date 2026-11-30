@@ -105,14 +105,15 @@ def follow_ups(
     body: FollowUpRequest,
     member: OrganizationMembership = Depends(MEMBERS),
 ):
-    """Up to three questions to ask next, from the question and the answer
-    the person already has: no search, no other document (AL52)."""
+    """Up to three questions to ask next, from the question, the answer and
+    the passages the person already has: no search, no other document (AL52)."""
     return FollowUpResponse(
         questions=suggest_follow_ups(
             user_id=member.user_id,
             question=body.question,
             answer=body.answer,
             language=body.language or "",
+            sources=body.sources,
         )
     )
 

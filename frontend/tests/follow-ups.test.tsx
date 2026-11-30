@@ -10,7 +10,9 @@ const answer: Answer = {
   answer: "Tens 25 dias [1].",
   abstained: false,
   verified: true,
-  sources: [],
+  sources: [
+    { number: 1, cited: true, chunk_id: "c1", document_id: "d", version_id: "v", title: "Manual", heading: null, snippet: "Cada colaborador tem 25 dias.", start_char: 0, end_char: 9 },
+  ],
   prompt_id: "p",
   model: null,
   note: null,
@@ -23,7 +25,7 @@ describe("Continuar com (AL52)", () => {
     const suggest = vi.fn().mockResolvedValue(["E para os estagiarios?", "Posso passar dias para o ano seguinte?"]);
     const onAsk = vi.fn();
     render(<FollowUps organizationId={ORG} answer={answer} suggest={suggest} onAsk={onAsk} />);
-    expect(suggest).toHaveBeenCalledWith(ORG, answer.question, answer.answer, "pt");
+    expect(suggest).toHaveBeenCalledWith(ORG, answer.question, answer.answer, "pt", ["Cada colaborador tem 25 dias."]);
     await userEvent.click(await screen.findByRole("button", { name: "E para os estagiarios?" }));
     expect(onAsk).toHaveBeenCalledWith("E para os estagiarios?");
     expect(screen.getByText("Continuar com")).toBeInTheDocument();
@@ -32,6 +34,7 @@ describe("Continuar com (AL52)", () => {
   it("shows nothing when there are no suggestions", async () => {
     const suggest = vi.fn().mockResolvedValue([]);
     const { container } = render(<FollowUps organizationId={ORG} answer={answer} suggest={suggest} onAsk={vi.fn()} />);
+    await screen.findByText("Continuar com").catch(() => null);
     await vi.waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });

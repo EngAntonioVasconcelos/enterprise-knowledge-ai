@@ -65,17 +65,22 @@ def test_drops_links_addresses_and_repeats():
     assert follow_up.parse(text, "How many days off?", "en") == ["What about part-time staff?"]
 
 
-def test_the_model_sees_only_the_question_and_the_answer(monkeypatch):
+def test_the_model_sees_only_what_is_on_screen(monkeypatch):
     fake = Fake("E para os estagiarios, quantos dias sao?")
     monkeypatch.setattr(follow_up, "get_chat_model", lambda: fake)
     found = follow_up.suggest(
-        user_id=uuid.uuid4(), question="Quantos dias de ferias tenho?", answer="Tens 25 dias [1].", language="pt"
+        user_id=uuid.uuid4(),
+        question="Quantos dias de ferias tenho?",
+        answer="Tens 25 dias [1].",
+        language="pt",
+        sources=["Cada colaborador tem 25 dias.", "  ", "Os estagiarios tem 22 dias."],
     )
     assert found == ["E para os estagiarios, quantos dias sao?"]
     system, user = fake.calls[0]
     assert "European Portuguese" in system
     assert "<question>Quantos dias de ferias tenho?</question>" in user
     assert "<answer>Tens 25 dias [1].</answer>" in user
+    assert "[1] Cada colaborador tem 25 dias.\n[2] Os estagiarios tem 22 dias." in user
 
 
 def test_a_person_has_an_hourly_limit():
@@ -95,6 +100,13 @@ def test_the_route_returns_the_suggestions(client, monkeypatch, organization):
 
 
 def test_the_route_refuses_extra_fields_and_says_when_the_model_is_down(client, monkeypatch, organization):
-    assert _post(client, organization, question="q", answer="a", sources=["x"]).status_code == 422
+    assert _post(client, organization, question="q", answer="a", passages=["x"]).status_code == 422
     monkeypatch.setattr(follow_up, "get_chat_model", lambda: Fake(fail=True))
     assert _post(client, organization, question="How many days?", answer="25 days.").status_code == 503
+
+
+def test_the_route_takes_at_most_eight_passages(client, monkeypatch, organization):
+    monkeypatch.setattr(follow_up, "get_chat_model", lambda: Fake("And for interns?"))
+    ok = _post(client, organization, question="How many days?", answer="25 days.", sources=["a"] * 8)
+    assert ok.status_code == 200, ok.text
+    assert _post(client, organization, question="How many days?", answer="25 days.", sources=["a"] * 9).status_code == 422

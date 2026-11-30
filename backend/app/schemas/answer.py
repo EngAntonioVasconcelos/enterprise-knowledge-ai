@@ -96,6 +96,8 @@ class FollowUpRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     answer: str = Field(min_length=1, max_length=4000)
     language: Literal["pt", "en", "fr"] | None = None
+    # The passages shown beside the answer, as the person sees them.
+    sources: list[Annotated[str, StringConstraints(max_length=1000)]] = Field(default=[], max_length=8)
 
     model_config = ConfigDict(extra="forbid")
 
