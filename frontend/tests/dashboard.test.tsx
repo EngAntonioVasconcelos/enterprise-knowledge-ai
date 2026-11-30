@@ -53,6 +53,7 @@ describe("DashboardView", () => {
     expect(screen.getByText("Utilidade das respostas")).toBeInTheDocument();
     expect(screen.getByText("75%")).toBeInTheDocument();
     expect(screen.getByText("3 \u00fateis")).toBeInTheDocument();
+    expect(screen.getByText("1 n\u00e3o \u00fatil")).toBeInTheDocument();
     expect(screen.getByText("Faltam os feriados")).toBeInTheDocument();
     expect(screen.getByText("Ver a pergunta e a resposta partilhadas")).toBeInTheDocument();
   });

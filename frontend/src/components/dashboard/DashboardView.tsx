@@ -260,11 +260,11 @@ function FeedbackSection({ report }: { report: FeedbackReport | null }) {
             <ul className="mt-3 flex gap-5 text-meta text-ink-soft">
               <li className="flex items-center gap-2">
                 <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: ANSWERED }} />
-                {t.up(number.format(report.up))}
+                {t.up(report.up, number.format(report.up))}
               </li>
               <li className="flex items-center gap-2">
                 <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: UNANSWERED }} />
-                {t.down(number.format(report.down))}
+                {t.down(report.down, number.format(report.down))}
               </li>
             </ul>
           </div>

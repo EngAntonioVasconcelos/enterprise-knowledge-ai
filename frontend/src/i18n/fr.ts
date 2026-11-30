@@ -134,6 +134,16 @@ export const fr: Messages = {
     saved: "Langue modifi\u00e9e",
   },
   assistant: {
+    stats: {
+      label: "R\u00e9sum\u00e9 de la r\u00e9ponse",
+      time: "Temps",
+      sources: "Sources cit\u00e9es",
+      rows: "Lignes lues",
+      passages: "Passages consult\u00e9s",
+      seconds: (value: string) => `${value}\u00a0s`,
+      sourcesCount: (count: number) => (count === 1 ? "1 source" : `${count} sources`),
+      rowsCount: (count: number) => (count === 1 ? "1 ligne lue" : `${count} lignes lues`),
+    },
     feedback: {
       label: "Utile ?",
       up: "Utile",
@@ -221,6 +231,7 @@ export const fr: Messages = {
       unavailable: "Le serveur est injoignable. R\u00e9essayez.",
     },
     report: {
+      offer: "Enregistrer le rapport",
       title: "Enregistrer comme rapport",
       confirm: "Enregistrer",
       cancel: "Pas maintenant",
@@ -566,8 +577,8 @@ export const fr: Messages = {
       title: "Utilit\u00e9 des r\u00e9ponses",
       hint: "Ce que les gens ont dit des r\u00e9ponses ces 30 derniers jours. Jamais qui.",
       useful: "des r\u00e9ponses \u00e9valu\u00e9es ont \u00e9t\u00e9 utiles",
-      up: (count: string) => `${count} utiles`,
-      down: (count: string) => `${count} pas utiles`,
+      up: (count: number, shown: string) => `${shown} ${count === 1 ? "utile" : "utiles"}`,
+      down: (count: number, shown: string) => `${shown} ${count === 1 ? "pas utile" : "pas utiles"}`,
       none: "Personne n\u2019a encore \u00e9valu\u00e9 de r\u00e9ponse ces 30 jours.",
       reasonsTitle: "Pourquoi elles n\u2019ont pas \u00e9t\u00e9 utiles",
       reasons: { wrong: "Fausse", incomplete: "Incompl\u00e8te", sources: "Mauvaises sources", language: "Mauvaise langue", other: "Autre" },

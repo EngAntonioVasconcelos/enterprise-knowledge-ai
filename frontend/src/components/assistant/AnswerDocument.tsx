@@ -34,9 +34,52 @@ export function AnswerDocument({ answer }: { answer: Answer }) {
   );
 }
 
+/** How long the answer took, what it cites and what it read: numbers the backend sent. */
+export function answerStats(answer: Answer): { seconds: number | null; sources: number; read: number; rows: boolean } {
+  const data = answer.abstained ? null : (answer.data ?? null);
+  const spent = Object.values(answer.timings_ms ?? {}).reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+  return {
+    seconds: spent > 0 ? spent / 1000 : null,
+    sources: data ? 1 : answer.sources.filter((source) => source.cited).length,
+    read: data ? data.rows.length : answer.sources.length,
+    rows: Boolean(data),
+  };
+}
+
+function useSeconds() {
+  const { locale } = useI18n();
+  const format = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (seconds: number) => format.format(seconds);
+}
+
+/** Time, sources and what was read, at the top of the evidence (AL51). */
+export function AnswerStats({ answer }: { answer: Answer }) {
+  const t = useI18n().t.assistant.stats;
+  const seconds = useSeconds();
+  const stats = answerStats(answer);
+  if (answer.abstained) return null;
+  const tiles = [
+    ...(stats.seconds !== null ? [{ label: t.time, value: t.seconds(seconds(stats.seconds)) }] : []),
+    { label: t.sources, value: String(stats.sources) },
+    { label: stats.rows ? t.rows : t.passages, value: String(stats.read) },
+  ];
+  return (
+    <dl aria-label={t.label} className="grid grid-cols-3 divide-x divide-line rounded-control border border-line bg-paper">
+      {tiles.map((tile) => (
+        <div key={tile.label} className="min-w-0 px-3 py-2.5">
+          <dd className="text-lead font-semibold tabular-nums leading-tight text-ink">{tile.value}</dd>
+          <dt className="mt-0.5 truncate text-[0.75rem] text-ink-faint">{tile.label}</dt>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The question and the answer, with its citation marks. */
 export function AnswerText({ answer, active, onActive }: { answer: Answer } & Highlight) {
   const t = useI18n().t.assistant;
+  const seconds = useSeconds();
+  const stats = answerStats(answer);
   const data = answer.abstained ? null : (answer.data ?? null);
   return (
     <div>
@@ -69,12 +112,21 @@ export function AnswerText({ answer, active, onActive }: { answer: Answer } & Hi
               </p>
             ))}
           </div>
-          {answer.verified ? (
-            <p className="mt-6 inline-flex items-center gap-1.5 text-meta font-medium text-checked">
-              <ShieldCheck aria-hidden className="size-4" strokeWidth={2.2} />
-              {data ? t.verifiedData : t.verified}
-            </p>
-          ) : null}
+          <p className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta">
+            {answer.verified ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-checked">
+                <ShieldCheck aria-hidden className="size-4" strokeWidth={2.2} />
+                {data ? t.verifiedData : t.verified}
+              </span>
+            ) : null}
+            <span className="text-ink-faint tabular-nums">
+              {[
+                ...(stats.seconds !== null ? [t.stats.seconds(seconds(stats.seconds))] : []),
+                t.stats.sourcesCount(stats.sources),
+                ...(stats.rows ? [t.stats.rowsCount(stats.read)] : []),
+              ].join(" \u00b7 ")}
+            </span>
+          </p>
         </>
       )}
     </div>

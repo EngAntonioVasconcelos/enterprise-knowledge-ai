@@ -133,6 +133,16 @@ export const en: Messages = {
     saved: "Language changed",
   },
   assistant: {
+    stats: {
+      label: "Answer summary",
+      time: "Time",
+      sources: "Sources cited",
+      rows: "Rows read",
+      passages: "Passages consulted",
+      seconds: (value: string) => `${value} s`,
+      sourcesCount: (count: number) => (count === 1 ? "1 source" : `${count} sources`),
+      rowsCount: (count: number) => (count === 1 ? "1 row read" : `${count} rows read`),
+    },
     feedback: {
       label: "Was this useful?",
       up: "Useful",
@@ -220,6 +230,7 @@ export const en: Messages = {
       unavailable: "The server could not be reached. Try again.",
     },
     report: {
+      offer: "Save report",
       title: "Save as a report",
       confirm: "Save",
       cancel: "Not now",
@@ -565,8 +576,8 @@ export const en: Messages = {
       title: "How useful the answers were",
       hint: "What people said about the answers in the last 30 days. Never who.",
       useful: "of rated answers were useful",
-      up: (count: string) => `${count} useful`,
-      down: (count: string) => `${count} not useful`,
+      up: (count: number, shown: string) => `${shown} ${count === 1 ? "useful" : "useful"}`,
+      down: (count: number, shown: string) => `${shown} ${count === 1 ? "not useful" : "not useful"}`,
       none: "No one has rated an answer in these 30 days yet.",
       reasonsTitle: "Why they were not useful",
       reasons: { wrong: "Wrong", incomplete: "Incomplete", sources: "Wrong sources", language: "Wrong language", other: "Other" },

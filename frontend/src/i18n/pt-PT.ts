@@ -133,6 +133,16 @@ export const ptPT = {
     saved: "Idioma alterado",
   },
   assistant: {
+    stats: {
+      label: "Resumo da resposta",
+      time: "Tempo",
+      sources: "Fontes citadas",
+      rows: "Linhas lidas",
+      passages: "Passagens consultadas",
+      seconds: (value: string) => `${value} s`,
+      sourcesCount: (count: number) => (count === 1 ? "1 fonte" : `${count} fontes`),
+      rowsCount: (count: number) => (count === 1 ? "1 linha lida" : `${count} linhas lidas`),
+    },
     feedback: {
       label: "Foi \u00fatil?",
       up: "\u00datil",
@@ -220,6 +230,7 @@ export const ptPT = {
       unavailable: "N\u00e3o foi poss\u00edvel contactar o servidor. Tenta outra vez.",
     },
     report: {
+      offer: "Guardar relat\u00f3rio",
       title: "Guardar como relat\u00f3rio",
       confirm: "Guardar",
       cancel: "Agora n\u00e3o",
@@ -565,8 +576,8 @@ export const ptPT = {
       title: "Utilidade das respostas",
       hint: "O que as pessoas disseram das respostas nos \u00faltimos 30 dias. Nunca mostra quem.",
       useful: "das respostas avaliadas foram \u00fateis",
-      up: (count: string) => `${count} \u00fateis`,
-      down: (count: string) => `${count} n\u00e3o \u00fateis`,
+      up: (count: number, shown: string) => `${shown} ${count === 1 ? "\u00fatil" : "\u00fateis"}`,
+      down: (count: number, shown: string) => `${shown} ${count === 1 ? "n\u00e3o \u00fatil" : "n\u00e3o \u00fateis"}`,
       none: "Ainda ningu\u00e9m avaliou respostas nestes 30 dias.",
       reasonsTitle: "Porque n\u00e3o foram \u00fateis",
       reasons: { wrong: "Errada", incomplete: "Incompleta", sources: "Fontes erradas", language: "L\u00edngua errada", other: "Outra" },

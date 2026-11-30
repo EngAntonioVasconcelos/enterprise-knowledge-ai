@@ -83,7 +83,9 @@ describe("AssistantView", () => {
     render(<AssistantView organizationId={ORG} organizationName="Atlantico" decideAction={decide} />);
 
     await userEvent.type(screen.getByRole("textbox"), "Quantos dias?{Enter}");
-    expect(await screen.findByRole("region", { name: "Guardar como relat\u00f3rio" })).toBeInTheDocument();
+    // In the action bar: a button first, the offer once pressed (AL51).
+    await userEvent.click(await screen.findByRole("button", { name: "Guardar relat\u00f3rio" }));
+    expect(screen.getByRole("region", { name: "Guardar como relat\u00f3rio" })).toBeInTheDocument();
     expect(decide).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));

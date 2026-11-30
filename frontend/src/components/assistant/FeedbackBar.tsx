@@ -22,7 +22,7 @@ export type GiveFeedback = (
 const REASONS: FeedbackReason[] = ["wrong", "incomplete", "sources", "language", "other"];
 
 const button =
-  "inline-flex h-8 items-center gap-1.5 rounded-control border px-3 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal";
+  "inline-flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal";
 const idle = "border-line bg-surface text-ink-soft hover:border-signal hover:text-signal-deep";
 const chosen = "border-signal bg-signal-wash text-signal-deep";
 
@@ -84,8 +84,9 @@ export function FeedbackBar({
   };
 
   return (
-    <div className="mt-6 max-w-[40rem]">
-      <div className="flex flex-wrap items-center gap-2">
+    // "contents": its buttons sit in the answer's action bar, its form below it.
+    <div className="contents">
+      <>
         {canRate && step !== "done" ? (
           <>
             <span className="mr-1 text-meta text-ink-faint">{t.label}</span>
@@ -118,16 +119,16 @@ export function FeedbackBar({
             {t.thanks}
           </p>
         ) : null}
-        <button type="button" onClick={copy} className={`${button} ${idle} ml-auto`}>
+        <button type="button" onClick={copy} className={`${button} ${idle}`}>
           {copied ? <Check aria-hidden className="size-3.5" strokeWidth={2.5} /> : <Copy aria-hidden className="size-3.5" strokeWidth={2} />}
           {copied ? t.copied : t.copy}
         </button>
-      </div>
+      </>
 
       {step === "why" ? (
         <form
           aria-label={t.whatWrong}
-          className="mt-3 rounded-control border border-line bg-surface px-5 py-4"
+          className="order-last basis-full rounded-control border border-line bg-surface px-5 py-4"
           onSubmit={(event) => {
             event.preventDefault();
             send({
@@ -205,7 +206,7 @@ export function FeedbackBar({
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-2 text-meta text-caution">
+        <p role="alert" className="order-last basis-full text-meta text-caution">
           {error === "tooOld" ? t.tooOld : t.failed}
         </p>
       ) : null}
