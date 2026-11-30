@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { checkEmail, composeEmail, decideAction, listColleagues, sendEmail } from "@/app/(app)/assistente/actions";
+import { checkEmail, composeEmail, decideAction, giveFeedback, listColleagues, sendEmail } from "@/app/(app)/assistente/actions";
 import { createTask } from "@/app/(app)/tarefas/actions";
 import { AssistantView } from "@/components/assistant/AssistantView";
 import { CreateOrganization } from "@/components/onboarding/CreateOrganization";
@@ -64,6 +64,7 @@ export default async function AssistantPage({
         recent={recent ?? []}
         decideAction={decideAction}
         createTask={createTask}
+        giveFeedback={giveFeedback}
         emailTools={{ send: sendEmail, compose: composeEmail, check: checkEmail, colleagues: listColleagues }}
       />
     </div>

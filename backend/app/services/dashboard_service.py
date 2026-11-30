@@ -17,6 +17,7 @@ from app.models.document import Document
 from app.models.membership import OrganizationMembership
 from app.services.answer_service import GAP_REASONS
 from app.services.document_permission_service import document_statistics
+from app.services.feedback_service import summary as feedback_summary
 
 
 DAYS = 30
@@ -37,15 +38,18 @@ def record_event(
     cited_document_ids: list[uuid.UUID],
     consulted_document_ids: list[uuid.UUID] = (),
     gap_reason: str | None = None,
-) -> None:
+) -> uuid.UUID:
+    """Counts one answer and returns its event's id, which the person who
+    got the answer uses to give feedback on it (AL50)."""
     unique = _unique(cited_document_ids)
     if gap_reason not in GAP_REASONS or not abstained:
         gap_reason = None
     # A plain INSERT: members write counts they are not allowed to read
     # back, so nothing may be returned (the day is set by the database).
+    event_id = uuid.uuid4()
     db.execute(
         insert(AnswerEvent).values(
-            id=uuid.uuid4(),
+            id=event_id,
             organization_id=organization_id,
             abstained=abstained,
             verified=verified,
@@ -55,6 +59,7 @@ def record_event(
             gap_reason=gap_reason,
         )
     )
+    return event_id
 
 
 def _unique(document_ids) -> list[str]:
@@ -117,6 +122,7 @@ def build_dashboard(db: Session, *, organization_id: uuid.UUID) -> dict:
         "languages": {language: languages.get(language, 0) for language in LANGUAGES},
         "top_documents": _readable_top(db, organization_id, citations),
         "documents": document_statistics(db, organization_id=organization_id)["by_status"],
+        "feedback": feedback_summary(db, organization_id=organization_id),
         "members": db.scalar(
             select(func.count())
             .select_from(OrganizationMembership)

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnswerEvidence, AnswerText, hasEvidence } from "@/components/assistant/AnswerDocument";
 import { Composer } from "@/components/assistant/Composer";
 import { EmailAction, type EmailTools } from "@/components/assistant/EmailAction";
+import { FeedbackBar, type GiveFeedback } from "@/components/assistant/FeedbackBar";
 import { type DecideAction, ReportAction } from "@/components/assistant/ReportAction";
 import { type CreateTask, ScheduleAction } from "@/components/assistant/ScheduleAction";
 import { useI18n } from "@/i18n/client";
@@ -53,6 +54,7 @@ export function AssistantView({
   decideAction,
   createTask,
   emailTools,
+  giveFeedback,
 }: {
   organizationId: string;
   organizationName: string;
@@ -68,6 +70,8 @@ export function AssistantView({
   createTask?: CreateTask;
   /** Writes, checks and sends an e-mail of a checked answer (ADR-009, Phases 2c, 2d). */
   emailTools?: EmailTools;
+  /** Useful or not, under each answer (AL50). Anonymous to admins. */
+  giveFeedback?: GiveFeedback;
 }) {
   const { locale, t: all } = useI18n();
   const t = all.assistant;
@@ -158,6 +162,12 @@ export function AssistantView({
             {state.status === "answered" ? (
               <>
                 <AnswerText answer={state.answer} active={active} onActive={setActive} />
+                <FeedbackBar
+                  key={`feedback-${state.answer.answer_id ?? state.answer.question}`}
+                  organizationId={organizationId}
+                  answer={state.answer}
+                  give={giveFeedback}
+                />
                 {state.answer.action && decideAction ? (
                   <ReportAction
                     key={state.answer.action.id}

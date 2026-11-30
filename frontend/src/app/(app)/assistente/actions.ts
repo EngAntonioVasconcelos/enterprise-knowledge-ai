@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import type { ActionStatus, Colleague, EmailReview, Organization } from "@/lib/api-types";
+import type { ActionStatus, Colleague, EmailReview, FeedbackReason, Organization } from "@/lib/api-types";
 import { backendFetch, SignedOutError } from "@/lib/backend";
 import { slugify } from "@/lib/slug";
 
@@ -225,5 +225,51 @@ export async function listColleagues(organizationId: string): Promise<Colleague[
     return response.ok ? ((await response.json()) as Colleague[]) : [];
   } catch {
     return [];
+  }
+}
+
+
+export type FeedbackBody = {
+  rating: "up" | "down";
+  reason?: FeedbackReason | null;
+  comment?: string | null;
+  /** Off by default: only then do the question and the answer reach the admins, never the name. */
+  share?: boolean;
+  question?: string;
+  answer?: string;
+};
+
+export type FeedbackOutcome = { ok: true } | { failure: "tooOld" | "unavailable" };
+
+const REASONS: FeedbackReason[] = ["wrong", "incomplete", "sources", "language", "other"];
+
+/** The person's own opinion of one answer (AL50). One per answer; a later one replaces it. */
+export async function giveFeedback(
+  organizationId: string,
+  answerId: string,
+  body: FeedbackBody,
+): Promise<FeedbackOutcome> {
+  if (!UUID.test(organizationId) || !UUID.test(answerId) || !["up", "down"].includes(body.rating)) {
+    return { failure: "unavailable" };
+  }
+  const down = body.rating === "down";
+  const share = down && body.share === true && typeof body.question === "string" && typeof body.answer === "string";
+  const payload = {
+    rating: body.rating,
+    reason: down && body.reason && REASONS.includes(body.reason) ? body.reason : null,
+    comment: down && body.comment?.trim() ? body.comment.trim().slice(0, 500) : null,
+    share,
+    ...(share ? { question: body.question!.slice(0, 500), answer: body.answer!.slice(0, 4000) } : {}),
+  };
+  try {
+    const response = await backendFetch(`/organizations/${organizationId}/answers/${answerId}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (response.status === 404) return { failure: "tooOld" };
+    return response.ok ? { ok: true } : { failure: "unavailable" };
+  } catch {
+    return { failure: "unavailable" };
   }
 }
