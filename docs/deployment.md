@@ -252,3 +252,18 @@ counts as one question of the person's limits.
 ## Not yet (rest of Phase 10)
 
 E-mail delivery and the fictional company's sales database.
+
+## The first question after a restart (AL52e)
+
+The API loads the embedding model and the reranker from disk the first time
+they are needed. Measured on 30 Nov 2026, the first question after a
+restart spent 36.3 s in search and the next one 2.4 s. With `EKA_WARM_UP=1`
+(set for the api service in both Compose files) the API loads both models
+in a background thread as it starts, with one embedding and one reranking
+of a fixed text, no company data. The log shows it:
+
+    docker compose logs api | grep warm-up
+
+`INFO:eka.warmup:warm-up ms={'embeddings': ..., 'reranker': ...}`. Health
+checks answer during the load; a question asked in those seconds waits for
+the same models, as before.
